@@ -1,0 +1,16 @@
+{
+  "name": "Mis Códigos",
+  "short_name": "Mis Códigos",
+  "description": "Códigos chilenos actualizados desde la BCN, con notas, concordancias y jurisprudencia administrativa.",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2B2555",
+  "theme_color": "#2B2555",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

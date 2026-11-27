@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B3478"/>
+      <stop offset="1" stop-color="#211C45"/>
+    </linearGradient>
+    <linearGradient id="hoja" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6EDF6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#fondo)"/>
+  <!-- sombra del libro -->
+  <ellipse cx="512" cy="792" rx="300" ry="26" fill="#120F2A" opacity=".45"/>
+  <!-- tapa celeste -->
+  <path d="M196 300 Q352 262 512 318 Q672 262 828 300 L828 760 Q672 724 512 778 Q352 724 196 760 Z" fill="#9EBAD5"/>
+  <!-- páginas -->
+  <path d="M220 286 Q362 250 500 302 L500 742 Q362 698 220 730 Z" fill="url(#hoja)"/>
+  <path d="M804 286 Q662 250 524 302 L524 742 Q662 698 804 730 Z" fill="url(#hoja)"/>
+  <!-- líneas de texto, página izquierda -->
+  <g fill="none" stroke="#B9C9DE" stroke-width="16" stroke-linecap="round">
+    <path d="M272 372 Q372 352 452 380"/>
+    <path d="M272 432 Q372 412 452 440"/>
+    <path d="M272 492 Q372 472 452 500"/>
+    <path d="M272 552 Q372 532 452 560"/>
+    <path d="M272 612 Q352 596 412 614"/>
+  </g>
+  <!-- destacado amarillo -->
+  <path d="M266 488 Q370 466 458 496 L458 520 Q370 490 266 512 Z" fill="#FFE27A" opacity=".9"/>
+  <!-- símbolo de párrafo, página derecha -->
+  <text x="664" y="600" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="300" font-weight="700" fill="#2B2555">§</text>
+  <!-- lomo -->
+  <path d="M500 302 Q512 296 524 302 L524 742 Q512 736 500 742 Z" fill="#5381AB"/>
+  <!-- cinta marcador -->
+  <path d="M708 268 L756 268 L756 392 L732 372 L708 392 Z" fill="#5381AB"/>
+</svg>
