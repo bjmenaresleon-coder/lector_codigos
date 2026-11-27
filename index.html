@@ -109,6 +109,23 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .etq{font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
 .vista-cita{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-family:var(--ley);font-size:16px;line-height:1.6;max-height:42vh;overflow:auto}
+.fuentes{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.fchip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px;color:var(--navy)}
+.fchip b{background:var(--navy);color:#fff;border-radius:999px;padding:0 7px;font-size:11px;margin-left:2px}
+.fchip.cero{color:var(--muted)}
+.fchip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.fchip.on b{background:#fff;color:var(--navy)}
+.panel-f{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.lst{margin:4px 0 10px;padding-left:18px;columns:2;column-gap:24px}
+.lst li{margin:3px 0;break-inside:avoid}
+.adm{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.adm-t{color:var(--navy);font-size:14px}
+.adm-m{font-size:13px;color:var(--ink);margin-top:2px}
+.adm-r{font-family:var(--ley);font-size:15px;line-height:1.6;margin-top:6px;white-space:pre-wrap}
+.lnk{border:0;background:none;color:var(--accent-2);padding:4px 0;font-size:13px;margin-top:4px}
+.form label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 3px}
+.form input,.form select,.form textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}
+.form textarea{min-height:80px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:80;display:none;box-shadow:0 8px 24px rgba(20,16,50,.3)}
 
 .lista-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 auto 12px;max-width:860px}
@@ -149,6 +166,8 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
   .art .acciones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .art .acciones .btn{justify-content:center;padding:8px 6px;font-size:13px}
   .art .acciones .btn .lbl-largo{display:none}
+  .lst{columns:1}
+  .fchip{flex:1 1 auto}
   #barra{left:8px!important;right:8px;top:auto!important;bottom:calc(70px + env(safe-area-inset-bottom));justify-content:space-between;flex-wrap:wrap}
   #barra[style*="flex"]{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
   #barra button{width:auto;height:40px;grid-column:span 3}
@@ -241,6 +260,7 @@ async function cargar(){
     S.normas = cfgN.normas;
     const {datos, sha} = await leerNotasRemotas();
     S.notas = datos; S.shaNotas = sha;
+    await cargarFichas();
   }
   $("#sel-norma").innerHTML = S.normas.map(n => `<option value="${n.idNorma}">${esc(n.nombre)}</option>`).join("");
   S.norma = S.normas[0]?.idNorma;
@@ -251,6 +271,7 @@ async function cargar(){
   if (!S.demo){
     await cargarNorma(S.norma);
     render();
+    cargarBase();
     // El resto en segundo plano: primero las normas donde tienes notas
     const conNotas = new Set(S.notas.notas.map(n => String(n.idNorma)));
     const orden = [...S.normas].sort((a, b) => conNotas.has(String(b.idNorma)) - conNotas.has(String(a.idNorma)));
@@ -375,7 +396,8 @@ function tarjetaArt(a){
       <button class="btn" data-citar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg>Citar<span class="lbl-largo">o copiar inciso</span></button>
       <button class="btn" data-nota-art="${a.idParte}">＋ Nota</button>
       <a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idNorma=${S.norma}&idParte=${a.idParte}">BCN ↗</a>
-    </div></article>`;
+    </div>
+    ${barraFuentes(a)}</article>`;
 }
 function renderLeer(){
   const lista = arts();
@@ -398,8 +420,10 @@ function itemNota(n, extra=""){
 function renderNotas(){
   const q = S.busqueda.toLowerCase();
   const ns = S.notas.notas.filter(n => !q || (n.comentario||"").toLowerCase().includes(q) || (n.cita?.exacto||"").toLowerCase().includes(q) || (n.articulo||"").toLowerCase().includes(q));
-  $("#vista").innerHTML = ns.length ? ns.map(n => itemNota(n)).join("")
-    : `<div class="vacio">Aún no tienes notas. En la pestaña <b>Leer</b>, selecciona cualquier frase de un artículo para destacarla o comentarla.</div>`;
+  const fs = F.fichas.fichas.filter(f => f.tipo !== "concordancia" && (!q || JSON.stringify(f.campos).toLowerCase().includes(q)));
+  $("#vista").innerHTML = (ns.length ? ns.map(n => itemNota(n)).join("")
+    : `<div class="vacio">Aún no tienes notas. En la pestaña <b>Leer</b>, selecciona cualquier frase de un artículo para destacarla o comentarla.</div>`)
+    + (fs.length ? `<h3 style="max-width:860px;margin:22px auto 10px;color:var(--navy)">Fichas de fallos y doctrina</h3>` + fs.map(f => `<div class="lista-item"><h4>${f.tipo === "fallo" ? "⚖" : "📚"} ${esc(citaFicha(f))}</h4><div class="meta">${f.vinculos.map(v => enlaceArt(v.n, v.p)).join(", ")}</div>${f.campos.comentario ? `<div class="nota azul" style="margin-top:6px">${esc(f.campos.comentario)}</div>` : ""}</div>`).join("") : "");
 }
 function renderRevisar(){
   const ns = notasRevisar();
@@ -656,6 +680,237 @@ blockquote{margin:12px 28px 0;padding:6px 0 6px 18px;border-left:4px solid #5381
   if (!w){ toast("El navegador bloqueó la ventana nueva"); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }
+
+/* ---------- Fuentes complementarias: concordancias, DT, SII, fallos, doctrina ---------- */
+const F = {conc:null, idx:null, cat:null, docs:{}, fichas:{version:1, fichas:[]}, sha:null, abierto:null, verMas:{}, expandido:{}, cargandoBase:null, guardando:false, pendiente:false, borradas:new Set()};
+const TIPOS_F = {
+  conc: {etq:"Concordancias", ico:"↔"},
+  dt: {etq:"Dir. del Trabajo", corto:"DT", ico:"🏛"},
+  sii: {etq:"SII", ico:"🧾"},
+  fallo: {etq:"Fallos", ico:"⚖"},
+  doctrina: {etq:"Doctrina", ico:"📚"},
+};
+const CAMPOS = {
+  fallo: [["tribunal","Tribunal","Corte Suprema"],["rol","Rol / RIT","1234-2023"],["fecha","Fecha","2024-03-12","date"],["caratula","Carátula (opcional)",""],["considerando","Considerando o pasaje (opcional)","considerando 5°"],["extracto","Extracto o doctrina del fallo","", "area"],["comentario","Comentario propio","","area"],["enlace","Enlace (opcional)","https://juris.pjud.cl/…"]],
+  doctrina: [["autor","Autor(es)","Apellido, Nombre"],["obra","Obra / artículo","Título"],["editorial","Editorial o revista (opcional)",""],["anio","Año","2020"],["pagina","Página(s)","p. 125"],["cita","Cita breve (opcional)","","area"],["comentario","Comentario propio","","area"],["enlace","Enlace (opcional)",""]],
+};
+
+async function cargarFichas(){
+  if (S.demo) return;
+  const j = await gh("notas/fichas.json", {permitir404:true});
+  if (j){ F.fichas = JSON.parse(b64aTexto(j.content)); F.sha = j.sha; }
+}
+function cargarBase(){
+  if (S.demo) { F.conc = F.conc || {}; F.idx = F.idx || {}; F.cat = F.cat || {}; return Promise.resolve(); }
+  return F.cargandoBase ||= (async () => {
+    const [c, i] = await Promise.all([gh("data/concordancias.json", {raw:true, permitir404:true}), gh("data/admin/indice.json", {raw:true, permitir404:true})]);
+    F.conc = c ? JSON.parse(c) : {}; F.idx = i ? JSON.parse(i) : {};
+    const k = await gh("data/admin/catalogo.json", {raw:true, permitir404:true});
+    F.cat = k ? JSON.parse(k) : {};
+    if (S.tab === "leer") document.querySelectorAll(".art[data-art]").forEach(el => rerenderArt(el.dataset.art));
+  })().catch(e => { console.warn(e); F.conc = F.conc || {}; F.idx = F.idx || {}; F.cat = F.cat || {}; });
+}
+async function docCompleto(id){
+  const meta = F.cat?.[id]; if (!meta) return null;
+  const arch = `${meta[0]}-${meta[5]}`;
+  if (!F.docs[arch]){
+    const t = await gh(`data/admin/${arch}.json`, {raw:true, permitir404:true});
+    F.docs[arch] = Object.fromEntries((t ? JSON.parse(t) : []).map(d => [d.id, d]));
+  }
+  return F.docs[arch][id] || null;
+}
+const claveArt = (n, p) => `${n}:${p}`;
+function fichasDe(tipo, n, p){ return F.fichas.fichas.filter(f => f.tipo === tipo && f.vinculos.some(v => String(v.n) === String(n) && v.p === p)); }
+function conteos(a){
+  const k = claveArt(S.norma, a.idParte), c = F.conc?.[k] || {}, ids = F.idx?.[k] || [];
+  return {
+    conc: (c.r?.length || 0) + (c.c?.length || 0) + fichasDe("concordancia", S.norma, a.idParte).length,
+    dt: ids.filter(i => i.startsWith("dt:")).length,
+    sii: ids.filter(i => i.startsWith("sii:")).length,
+    fallo: fichasDe("fallo", S.norma, a.idParte).length,
+    doctrina: fichasDe("doctrina", S.norma, a.idParte).length,
+  };
+}
+function barraFuentes(a){
+  const n = conteos(a), ab = F.abierto?.art === a.idParte ? F.abierto.tipo : null;
+  const visibles = Object.keys(TIPOS_F).filter(t => n[t] || t === "fallo" || t === "doctrina" || (t === "conc") || (t === "dt" && S.norma === "207436") || (t === "sii" && ["6374","6368","6369"].includes(String(S.norma))));
+  return `<div class="fuentes">${visibles.map(t => `<button class="fchip ${ab===t?"on":""} ${n[t]?"":"cero"}" data-fuente="${t}" data-art-f="${a.idParte}">${TIPOS_F[t].ico} ${esc(TIPOS_F[t].corto || TIPOS_F[t].etq)}${n[t] ? ` <b>${n[t]}</b>` : ""}</button>`).join("")}</div>
+    ${ab ? `<div class="panel-f">${panelFuente(a, ab)}</div>` : ""}`;
+}
+function etqArt(n, p){
+  const a = (S.datos[n]?.articulos || []).find(x => x.idParte === p);
+  const nom = S.normas.find(x => String(x.idNorma) === String(n));
+  return `${nom ? (nom.corto || nom.nombre) : "Norma " + n} · ${a ? (a.etiqueta || a.nombre) : "artículo"}`;
+}
+function enlaceArt(n, p){ return `<a href="#n=${n}&a=${p}" data-ir="${p}" data-norma="${n}">${esc(etqArt(n, p))}</a>`; }
+function panelFuente(a, tipo){
+  const k = claveArt(S.norma, a.idParte);
+  if (tipo === "conc"){
+    if (!F.conc) return `<div class="meta">Cargando…</div>`;
+    const c = F.conc[k] || {}, propias = fichasDe("concordancia", S.norma, a.idParte);
+    const faltan = new Set([...(c.r||[]), ...(c.c||[]), ...propias.flatMap(f => f.vinculos.map(v => String(v.n)))].map(x => String(x).split(":")[0]).filter(n => S.datos[n] === undefined));
+    faltan.forEach(n => cargarNorma(n).then(() => rerenderArt(a.idParte)));
+    const lista = arr => arr.map(x => { const [n, p] = x.split(":"); return `<li>${enlaceArt(n, p)}</li>`; }).join("");
+    return `${c.r?.length ? `<div class="etq">Este artículo remite a</div><ul class="lst">${lista(c.r)}</ul>` : ""}
+      ${c.c?.length ? `<div class="etq">Citado por</div><ul class="lst">${lista(c.c)}</ul>` : ""}
+      ${propias.length ? `<div class="etq">Tus concordancias</div><ul class="lst">${propias.map(f => `<li>${f.vinculos.filter(v => !(String(v.n) === String(S.norma) && v.p === a.idParte)).map(v => enlaceArt(v.n, v.p)).join(", ")}${f.campos?.nota ? ` — <span class="meta">${esc(f.campos.nota)}</span>` : ""} <a href="#" data-borrar-ficha="${f.id}" class="meta">quitar</a></li>`).join("")}</ul>` : ""}
+      ${!c.r?.length && !c.c?.length && !propias.length ? `<div class="meta">No se detectaron remisiones en el texto. Puedes agregar tus propias concordancias.</div>` : ""}
+      <div class="meta" style="margin-top:6px">Las remisiones se detectan automáticamente en el texto legal; revisa el artículo de destino antes de citarlas.</div>
+      <div class="fila" style="justify-content:flex-start"><button class="btn" data-concordar="${a.idParte}">＋ Concordar con otro artículo</button></div>`;
+  }
+  if (tipo === "dt" || tipo === "sii"){
+    if (!F.cat) return `<div class="meta">Cargando…</div>`;
+    const ids = (F.idx[k] || []).filter(i => i.startsWith(tipo + ":"));
+    if (!ids.length) return `<div class="meta">${tipo === "dt" ? "No hay dictámenes ni ordinarios de la DT (desde 2015) que citen este artículo." : "No hay oficios del SII (desde 2015) que citen este artículo."}</div>`;
+    const tope = F.verMas[k + tipo] ? ids.length : 15;
+    return `<div class="meta" style="margin-bottom:6px">${ids.length} pronunciamiento(s), del más reciente al más antiguo.</div>` +
+      ids.slice(0, tope).map(id => itemAdmin(id)).join("") +
+      (ids.length > tope ? `<div class="fila" style="justify-content:flex-start"><button class="btn" data-ver-mas="${k + tipo}" data-art-f="${a.idParte}">Ver los ${ids.length - tope} restantes</button></div>` : "");
+  }
+  // fallos y doctrina
+  const fs = fichasDe(tipo, S.norma, a.idParte);
+  return (fs.length ? fs.map(f => itemFicha(f)).join("") : `<div class="meta">${tipo === "fallo" ? "Aún no tienes fallos vinculados a este artículo." : "Aún no tienes doctrina vinculada a este artículo."}</div>`) +
+    `<div class="fila" style="justify-content:flex-start"><button class="btn" data-nueva-ficha="${tipo}" data-art-f="${a.idParte}">＋ Agregar ${tipo === "fallo" ? "fallo" : "doctrina"}</button>
+     ${tipo === "fallo" ? `<a class="btn" target="_blank" rel="noopener" href="https://juris.pjud.cl/" data-copiar-busqueda="${esc((a.etiqueta || "").replace("Art. ", "artículo ") + " " + (S.normas.find(n => String(n.idNorma) === String(S.norma))?.nombre || ""))}">Buscador del Poder Judicial ↗</a>` : ""}</div>`;
+}
+function fechaCorta(f){ return f ? `${f.slice(8,10)}-${f.slice(5,7)}-${f.slice(0,4)}` : ""; }
+function itemAdmin(id){
+  const m = F.cat[id]; if (!m) return "";
+  const [src, tipo, numero, fecha, materias, , afect] = m;
+  const exp = F.expandido[id];
+  const doc = exp && F.docs[`${src}-${m[5]}`]?.[id];
+  return `<div class="adm">
+    <div class="adm-t"><b>${esc(tipo)} ${esc(numero)}</b> · ${fechaCorta(fecha)}</div>
+    <div class="adm-m">${esc(materias)}</div>
+    ${afect?.length ? `<div class="aviso">⚠ Posiblemente afectado por ${afect.map(([o, acc]) => `${esc(F.cat[o]?.[2] || o)} (${esc(acc)})`).join(", ")}. Verifica su vigencia antes de citarlo.</div>` : ""}
+    ${exp ? (doc ? `${doc.actuacion ? `<div class="meta">Actuación: ${esc(doc.actuacion)}</div>` : ""}<div class="adm-r">${esc(doc.resumen || "Sin resumen disponible.")}</div>
+      <div class="fila" style="justify-content:flex-start;margin-top:8px">
+        <a class="btn" target="_blank" rel="noopener" href="${esc(doc.url)}">Ver en ${src === "dt" ? "la DT" : "el SII"} ↗</a>
+        ${doc.pdf && doc.pdf !== doc.url ? `<a class="btn" target="_blank" rel="noopener" href="${esc(doc.pdf)}">PDF ↗</a>` : ""}
+        <button class="btn" data-citar-adm="${id}">Copiar cita</button></div>` : `<div class="meta">Cargando…</div>`) : ""}
+    <button class="lnk" data-expandir="${id}">${exp ? "Ocultar" : "Ver resumen y enlaces"}</button>
+  </div>`;
+}
+function citaAdmin(id){
+  const [src, tipo, numero, fecha] = F.cat[id];
+  const f = fecha ? `${fecha.slice(8,10)}.${fecha.slice(5,7)}.${fecha.slice(0,4)}` : "";
+  return src === "dt" ? `Dirección del Trabajo, ${tipo} ${numero.replace(/^ORD\.?\s*/i, "Ord. ")}, de ${f}.` : `Servicio de Impuestos Internos, ${tipo} ${numero}, de ${f}.`;
+}
+function citaFicha(f){
+  const c = f.campos || {};
+  if (f.tipo === "fallo") return [c.tribunal, c.rol ? `Rol N° ${c.rol}` : "", c.caratula ? `«${c.caratula}»` : "", c.fecha ? fechaCorta(c.fecha).replace(/-/g, ".") : "", c.considerando].filter(Boolean).join(", ") + ".";
+  return [c.autor ? c.autor.toUpperCase() : "", c.obra, c.editorial, c.anio, c.pagina].filter(Boolean).join(", ") + ".";
+}
+function itemFicha(f){
+  const c = f.campos || {};
+  const otros = f.vinculos.filter(v => !(String(v.n) === String(S.norma) && v.p === F.abierto?.art));
+  return `<div class="adm">
+    <div class="adm-t"><b>${esc(citaFicha(f))}</b></div>
+    ${c.extracto || c.cita ? `<div class="adm-r">«${esc(c.extracto || c.cita)}»</div>` : ""}
+    ${c.comentario ? `<div class="nota azul" style="margin-top:6px">${esc(c.comentario).replace(/\n/g, "<br>")}</div>` : ""}
+    ${otros.length ? `<div class="meta">También vinculado a: ${otros.map(v => enlaceArt(v.n, v.p)).join(", ")}</div>` : ""}
+    <div class="fila" style="justify-content:flex-start;margin-top:6px">
+      ${c.enlace ? `<a class="btn" target="_blank" rel="noopener" href="${esc(c.enlace)}">Abrir ↗</a>` : ""}
+      <button class="btn" data-citar-ficha="${f.id}">Copiar cita</button>
+      <button class="btn" data-editar-ficha="${f.id}">Editar</button></div>
+  </div>`;
+}
+function rerenderArt(idParte){
+  const el = document.getElementById("art-" + idParte), a = artPorId(idParte);
+  if (el && a){ el.outerHTML = tarjetaArt(a); }
+}
+
+/* Formularios de fichas */
+function abrirFicha(tipo, a, ficha){
+  const f = ficha || {id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), tipo, vinculos: [{n: String(S.norma), p: a.idParte, a: a.etiqueta || a.nombre}], creada: hoy(), campos: {}};
+  $("#modal").innerHTML = `<h4>${ficha ? "Editar" : "Nuevo"} ${tipo === "fallo" ? "fallo" : "texto de doctrina"}</h4>
+    <div class="meta">Vinculado a: ${f.vinculos.map(v => esc(etqArt(v.n, v.p))).join(", ")}</div>
+    <div class="form">${CAMPOS[tipo].map(([k, l, ph, t]) => `<label>${esc(l)}</label>${t === "area" ? `<textarea data-k="${k}" placeholder="${esc(ph)}">${esc(f.campos[k] || "")}</textarea>` : `<input data-k="${k}" type="${t || "text"}" placeholder="${esc(ph)}" value="${esc(f.campos[k] || "")}">`}`).join("")}</div>
+    ${tipo === "doctrina" ? `<div class="meta">Por derechos de autor, guarda solo citas breves y tu propio resumen.</div>` : ""}
+    <div class="fila">${ficha ? `<button class="btn peligro" id="ff-borrar">Eliminar</button>` : ""}<button class="btn" id="ff-cancelar">Cancelar</button><button class="btn pri" id="ff-ok">Guardar</button></div>`;
+  $("#fondo").style.display = "flex";
+  $("#ff-cancelar").onclick = cerrarModal;
+  $("#ff-ok").onclick = () => {
+    $("#modal").querySelectorAll("[data-k]").forEach(i => { f.campos[i.dataset.k] = i.value.trim(); });
+    if (tipo === "fallo" && !f.campos.tribunal && !f.campos.rol) return toast("Indica al menos tribunal o rol");
+    if (tipo === "doctrina" && !f.campos.autor && !f.campos.obra) return toast("Indica al menos autor u obra");
+    f.editada = hoy(); f._tocada = true;
+    if (!ficha) F.fichas.fichas.push(f);
+    cerrarModal(); rerenderArt(F.abierto?.art || a.idParte); guardarFichas();
+  };
+  if (ficha) $("#ff-borrar").onclick = () => borrarFicha(f.id);
+}
+function borrarFicha(id){
+  if (!confirm("¿Eliminar esta ficha?")) return;
+  F.fichas.fichas = F.fichas.fichas.filter(f => f.id !== id); F.borradas.add(id);
+  cerrarModal(); if (F.abierto) rerenderArt(F.abierto.art); guardarFichas();
+}
+async function abrirConcordar(a){
+  $("#modal").innerHTML = `<h4>Concordar ${esc(etqArt(S.norma, a.idParte))} con…</h4>
+    <div class="form"><label>Norma</label><select id="cc-norma">${S.normas.map(n => `<option value="${n.idNorma}" ${String(n.idNorma) === String(S.norma) ? "selected" : ""}>${esc(n.nombre)}</option>`).join("")}</select>
+    <label>Artículo</label><input id="cc-art" placeholder="Ej.: 1546, 44 bis, 1 transitorio">
+    <label>Nota (opcional)</label><input id="cc-nota" placeholder="Por qué se relacionan"></div>
+    <div class="fila"><button class="btn" id="cc-cancelar">Cancelar</button><button class="btn pri" id="cc-ok">Guardar</button></div>`;
+  $("#fondo").style.display = "flex";
+  $("#cc-cancelar").onclick = cerrarModal;
+  $("#cc-ok").onclick = async () => {
+    const n = $("#cc-norma").value; await cargarNorma(n);
+    const q = norm($("#cc-art").value).toLowerCase().replace(/^art(ículo|iculo)?\.?\s*/, "").replace(/[°º]/g, "");
+    const dest = (S.datos[n]?.articulos || []).find(x => (x.etiqueta || "").toLowerCase().replace(/^art\.\s*/, "") === q);
+    if (!dest) return toast("No encontré ese artículo en la norma elegida");
+    F.fichas.fichas.push({id: "f" + Date.now().toString(36), tipo: "concordancia", vinculos: [{n: String(S.norma), p: a.idParte, a: a.etiqueta}, {n: String(n), p: dest.idParte, a: dest.etiqueta}], creada: hoy(), campos: {nota: $("#cc-nota").value.trim()}, _tocada: true});
+    cerrarModal(); rerenderArt(a.idParte); guardarFichas(); toast("Concordancia guardada");
+  };
+}
+async function guardarFichas(){
+  if (S.demo){ marcarGuardado("demo: no se guarda"); return; }
+  if (F.guardando){ F.pendiente = true; return; }
+  F.guardando = true; marcarGuardado("Guardando…");
+  try {
+    for (let intento = 0; intento < 3; intento++){
+      try {
+        const body = {message: `Fichas: ${hoy()}`, branch: S.cfg.rama, content: textoAb64(JSON.stringify(F.fichas, (k, v) => k === "_tocada" ? undefined : v, 1) + "\n")};
+        if (F.sha) body.sha = F.sha;
+        const r = await gh("notas/fichas.json", {method: "PUT", body: JSON.stringify(body)});
+        F.sha = r.content.sha; marcarGuardado("Guardado ✓"); break;
+      } catch (e){
+        if (e.status !== 409 && e.status !== 422) throw e;
+        const j = await gh("notas/fichas.json", {permitir404: true});
+        const remoto = j ? JSON.parse(b64aTexto(j.content)) : {fichas: []}; F.sha = j?.sha || null;
+        const loc = new Map(F.fichas.fichas.map(f => [f.id, f]));
+        for (const rf of remoto.fichas){ if (F.borradas.has(rf.id)) continue; const lf = loc.get(rf.id); if (!lf || !lf._tocada) loc.set(rf.id, rf); }
+        F.fichas.fichas = [...loc.values()];
+      }
+    }
+    F.fichas.fichas.forEach(f => delete f._tocada);
+  } catch (e){ marcarGuardado("⚠ No se pudo guardar"); alert("No se pudo guardar en GitHub: " + e.message); }
+  F.guardando = false; if (F.pendiente){ F.pendiente = false; guardarFichas(); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-copiar-busqueda]"); if (b) copiar(b.dataset.copiarBusqueda, "Términos copiados: pégalos en el buscador"); });
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-fuente],[data-expandir],[data-ver-mas],[data-citar-adm],[data-citar-ficha],[data-editar-ficha],[data-nueva-ficha],[data-concordar],[data-borrar-ficha]");
+  if (!t) return;
+  e.preventDefault();
+  if (t.dataset.fuente){
+    const art = t.dataset.artF;
+    F.abierto = (F.abierto?.art === art && F.abierto.tipo === t.dataset.fuente) ? null : {art, tipo: t.dataset.fuente};
+    rerenderArt(art);
+    if (!F.cat || !F.conc) cargarBase();
+    return;
+  }
+  if (t.dataset.expandir){
+    const id = t.dataset.expandir; F.expandido[id] = !F.expandido[id]; rerenderArt(F.abierto.art);
+    if (F.expandido[id]){ await docCompleto(id); rerenderArt(F.abierto.art); }
+    return;
+  }
+  if (t.dataset.verMas){ F.verMas[t.dataset.verMas] = true; rerenderArt(t.dataset.artF); return; }
+  if (t.dataset.citarAdm){ copiar(citaAdmin(t.dataset.citarAdm), "Cita copiada"); return; }
+  if (t.dataset.citarFicha){ copiar(citaFicha(F.fichas.fichas.find(f => f.id === t.dataset.citarFicha)), "Cita copiada"); return; }
+  if (t.dataset.editarFicha){ const f = F.fichas.fichas.find(x => x.id === t.dataset.editarFicha); abrirFicha(f.tipo, artPorId(F.abierto.art), f); return; }
+  if (t.dataset.nuevaFicha){ abrirFicha(t.dataset.nuevaFicha, artPorId(t.dataset.artF)); return; }
+  if (t.dataset.concordar){ abrirConcordar(artPorId(t.dataset.concordar)); return; }
+  if (t.dataset.borrarFicha){ borrarFicha(t.dataset.borrarFicha); return; }
+});
 
 /* ---------- Eventos ---------- */
 document.addEventListener("mouseup", e => { if (!e.target.closest?.("#barra")) setTimeout(mostrarBarra, 10); });
