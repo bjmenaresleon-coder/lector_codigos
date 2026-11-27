@@ -2,117 +2,183 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B2555">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <title>Mis Códigos · BCN</title>
 <style>
+/*
+VOICE: herramienta de trabajo para abogada; sobria, precisa, cómoda de leer largo rato.
+IDEA: un código anotado de escritorio — texto legal limpio, márgenes con notas.
+COLOUR: identidad CCDO — azul marino #2B2555, azul #5381AB, celeste #9EBAD5, gris #6D6E71.
+TYPE: Open Sans para la interfaz; texto legal en Source Serif 4 (o Open Sans, a elección).
+LAYOUT: índice lateral en escritorio; en celular barra inferior y acciones al alcance del pulgar.
+*/
 :root{
-  --bg:#f6f4ef; --panel:#fffdf8; --ink:#1f2328; --muted:#6b6f76; --line:#e3ded3;
-  --accent:#7a2e2e; --accent-soft:#f3e6e3; --ok:#2f6b3a; --warn:#9a5b00; --warn-soft:#fff3dc;
-  --amarillo:#fff0a8; --verde:#cdeccf; --rosado:#f9d3df; --azul:#cfe3fb;
-  --serif: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
-  --sans: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --navy:#2B2555; --azul-ccdo:#5381AB; --celeste:#9EBAD5; --gris:#6D6E71;
+  --bg:#F4F6FA; --panel:#FFFFFF; --ink:#1E2230; --muted:#6D6E71; --line:#E1E6EE;
+  --accent:#2B2555; --accent-2:#5381AB; --accent-soft:#E6EDF6; --ok:#2f6b3a; --warn:#9a5b00; --warn-soft:#FFF4DF;
+  --amarillo:#FFEFA0; --verde:#CDEDD2; --rosado:#F8D3DF; --azul:#D2E3F7;
+  --sans:"Open Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:"Source Serif 4","Iowan Old Style",Georgia,serif;
+  --t:18px; --ley:var(--serif);
+  --alto-header:60px;
 }
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;}
-body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px}
-button{font:inherit;cursor:pointer}
-input,textarea,select{font:inherit}
-header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
-.marca{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--accent);white-space:nowrap}
-.marca small{font-family:var(--sans);font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
-header select,header input[type=search]{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
-header input[type=search]{flex:1;min-width:160px}
-nav.tabs{display:flex;gap:4px}
-nav.tabs button{border:0;background:transparent;padding:7px 12px;border-radius:8px;color:var(--muted)}
-nav.tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;color:inherit}
+input,textarea,select{font:inherit;font-size:16px}
+a{color:var(--accent-2)}
+:focus-visible{outline:3px solid var(--celeste);outline-offset:2px}
+
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap;box-shadow:0 2px 10px rgba(43,37,85,.18)}
+.marca{font-weight:700;font-size:18px;letter-spacing:.2px;white-space:nowrap;display:flex;align-items:baseline;gap:8px}
+.marca small{font-weight:400;color:var(--celeste);font-size:12px}
+header select,header input[type=search]{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.1);color:#fff;height:40px}
+header select option{color:var(--ink)}
+header input[type=search]{flex:1;min-width:180px}
+header input[type=search]::placeholder{color:rgba(255,255,255,.65)}
+.herr{display:flex;gap:4px;align-items:center}
+.herr button,#menu{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;height:40px;min-width:40px;padding:0 10px;color:#fff;font-weight:600}
+.herr button:hover,#menu:hover{background:rgba(255,255,255,.2)}
+nav.tabs{display:flex;gap:2px}
+nav.tabs button{border:0;background:transparent;padding:8px 12px;border-radius:10px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:6px;height:40px}
+nav.tabs button svg{width:18px;height:18px;flex:none}
+nav.tabs button.on{background:#fff;color:var(--navy);font-weight:600}
 .badge[hidden]{display:none}
-.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--warn);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}
-#guardado{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}
-main{display:grid;grid-template-columns:300px 1fr;flex:1;min-height:0}
-a{color:var(--accent)}
-.cerrar-indice{display:none}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#E08A00;color:#fff;font-size:11px;line-height:18px;text-align:center}
+#guardado{font-size:12px;color:var(--celeste);white-space:nowrap;margin-left:auto}
+
+main{display:grid;grid-template-columns:300px minmax(0,1fr);flex:1;min-height:0}
 aside{border-right:1px solid var(--line);overflow:auto;background:var(--panel);padding:8px 0}
-aside .grupo{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 16px 4px}
-aside a{display:block;padding:5px 16px;color:var(--ink);text-decoration:none;font-size:14px;border-left:3px solid transparent}
+aside .grupo{font-size:11px;font-weight:600;color:var(--accent-2);padding:14px 16px 4px;line-height:1.35}
+aside a{display:block;padding:7px 16px;color:var(--ink);text-decoration:none;font-size:14px;border-left:3px solid transparent}
 aside a:hover{background:var(--bg)}
-aside a.on{border-left-color:var(--accent);background:var(--accent-soft)}
+aside a.on{border-left-color:var(--navy);background:var(--accent-soft);font-weight:600}
 aside a .pin{float:right;font-size:11px;color:var(--muted)}
 aside a .pin.rev{color:var(--warn)}
 aside a.derog{color:var(--muted);text-decoration:line-through}
-section#vista{overflow:auto;padding:24px clamp(16px,5vw,64px) 120px}
-.art{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 auto 16px;max-width:820px}
-.art.foco{box-shadow:0 0 0 2px var(--accent-soft)}
-.art h3{margin:0 0 2px;font-family:var(--serif);font-size:18px}
-.art .ruta{font-size:12px;color:var(--muted);margin-bottom:10px}
-.art .texto{font-family:var(--serif);font-size:17px;line-height:1.65;white-space:pre-wrap}
+.btn.cerrar-indice,.cerrar-indice{display:none}
+section#vista{overflow:auto;padding:24px clamp(16px,5vw,64px) 120px;scroll-padding-top:16px}
+
+.art{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:0 auto 16px;max-width:860px;box-shadow:0 1px 2px rgba(43,37,85,.04)}
+.art.foco{border-color:var(--celeste);box-shadow:0 0 0 3px var(--accent-soft)}
+.art h3{margin:0 0 2px;font-size:calc(var(--t) + 1px);color:var(--navy);font-weight:700}
+.art .ruta{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.4}
+.art .texto{font-family:var(--ley);font-size:var(--t);line-height:1.7;white-space:pre-wrap;overflow-wrap:break-word}
 .art.derogado .texto{color:var(--muted)}
-.art .margen{font-size:12px;color:var(--muted);margin-top:8px}
-.art .acciones{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;color:var(--ink);text-decoration:none}
-.btn:hover{border-color:var(--accent)}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.art .margen{font-size:12px;color:var(--muted);margin-top:10px}
+.art .acciones{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:14px;color:var(--ink);text-decoration:none;min-height:40px}
+.btn svg{width:16px;height:16px;flex:none}
+.btn .lbl-largo{margin-left:-2px}
+.btn:hover{border-color:var(--accent-2);color:var(--navy)}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri:hover{background:#3a3370;color:#fff}
 .btn.peligro{color:#a11}
 mark{border-radius:3px;padding:0 1px;cursor:pointer;color:inherit}
 mark.amarillo{background:var(--amarillo)} mark.verde{background:var(--verde)} mark.rosado{background:var(--rosado)} mark.azul{background:var(--azul)}
 mark.rev{outline:2px dashed var(--warn);outline-offset:1px}
-mark sup{font-family:var(--sans);font-size:10px;color:var(--accent);margin-left:1px}
-.notas{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
-.nota{border-left:4px solid var(--amarillo);background:#fffef9;padding:8px 12px;border-radius:0 8px 8px 0;font-size:14px}
-.nota.verde{border-color:#8fcf94}.nota.rosado{border-color:#ee9fb7}.nota.azul{border-color:#94bdf0}.nota.amarillo{border-color:#e7cf4f}
-.nota .cita{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:13px}
+mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-left:1px}
+.notas{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:grid;gap:8px}
+.nota{border-left:4px solid #E7CF4F;background:#FFFDF6;padding:9px 12px;border-radius:0 10px 10px 0;font-size:14px}
+.nota.verde{border-color:#8FCF94}.nota.rosado{border-color:#EE9FB7}.nota.azul{border-color:var(--azul-ccdo)}.nota.amarillo{border-color:#E7CF4F}
+.nota .cita{font-family:var(--ley);font-style:italic;color:var(--muted);font-size:14px}
 .nota .meta{font-size:11px;color:var(--muted);margin-top:4px}
 .nota.rev{background:var(--warn-soft)}
-.aviso{background:var(--warn-soft);border:1px solid #f0d49b;color:#6a4300;border-radius:8px;padding:6px 10px;font-size:13px;margin:6px 0}
-#barra{position:fixed;z-index:50;display:none;background:var(--ink);border-radius:10px;padding:6px;gap:6px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-#barra button{border:0;border-radius:6px;width:28px;height:28px}
-#barra .txt{width:auto;padding:0 10px;background:#fff;font-size:13px}
-.fondo{position:fixed;inset:0;background:rgba(20,20,20,.35);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
-.modal{background:var(--panel);border-radius:14px;max-width:560px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-.modal h4{margin:0 0 8px;font-family:var(--serif);font-size:18px}
-.modal textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px}
-.colores{display:flex;gap:8px;margin:10px 0}
-.colores button{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
-.colores button.on{border-color:var(--ink)}
-.fila{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
-.lista-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 auto 12px;max-width:820px}
+.aviso{background:var(--warn-soft);border:1px solid #F0D49B;color:#6a4300;border-radius:10px;padding:7px 10px;font-size:13px;margin:6px 0}
+
+#barra{position:fixed;z-index:50;display:none;background:var(--navy);border-radius:12px;padding:6px;gap:6px;align-items:center;box-shadow:0 8px 28px rgba(20,16,50,.35)}
+#barra button{border:0;border-radius:8px;width:32px;height:32px}
+#barra .sep{width:1px;height:24px;background:rgba(255,255,255,.25)}
+#barra .txt{width:auto;padding:0 10px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+#barra .txt svg{width:15px;height:15px}
+
+.fondo{position:fixed;inset:0;background:rgba(20,18,40,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--panel);border-radius:16px;max-width:640px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:22px;box-shadow:0 24px 70px rgba(20,16,50,.35)}
+.modal h4{margin:0 0 10px;font-size:18px;color:var(--navy)}
+.modal textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:10px}
+.colores{display:flex;gap:10px;margin:10px 0}
+.colores button{width:34px;height:34px;border-radius:50%;border:2px solid transparent}
+.colores button.on{border-color:var(--navy)}
+.fila{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.etq{font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
+.vista-cita{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-family:var(--ley);font-size:16px;line-height:1.6;max-height:42vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:80;display:none;box-shadow:0 8px 24px rgba(20,16,50,.3)}
+
+.lista-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 auto 12px;max-width:860px}
 .lista-item h4{margin:0 0 6px;font-size:15px}
-.diff{font-family:var(--serif);font-size:15px;line-height:1.6;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;white-space:pre-wrap}
+.lista-item h4 a{color:var(--navy);text-decoration:none}
+.diff{font-family:var(--ley);font-size:15px;line-height:1.6;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;white-space:pre-wrap}
 .diff del{background:#fbd5d5;color:#7a1f1f}
 .diff ins{background:#d3f2d6;color:#1e5a27;text-decoration:none}
 .vacio{max-width:560px;margin:60px auto;text-align:center;color:var(--muted)}
-.config{max-width:560px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+.config{max-width:560px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px}
+.config h2{color:var(--navy);margin-top:0}
 .config label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
-.config input{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
-.config p{font-size:14px;line-height:1.5}
+.config input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.config p{font-size:14px;line-height:1.55}
 #demo-banda{display:none;background:var(--warn-soft);color:#6a4300;text-align:center;font-size:13px;padding:4px}
 #menu{display:none}
+
 @media (max-width:800px){
-  main{grid-template-columns:1fr}
-  header{gap:8px;padding:8px 10px}
+  :root{--alto-header:auto}
+  header{gap:8px;padding:8px 10px calc(8px) 10px}
+  .marca{flex:1;font-size:17px}
   .marca small,#guardado:empty{display:none}
-  header select,header input[type=search]{flex:1 1 100%;min-width:0}
-  nav.tabs{width:100%;overflow-x:auto}
-  .cerrar-indice{display:block;margin:4px 12px 8px}
-  aside{position:fixed;top:0;bottom:0;z-index:40;left:0;width:84%;max-width:320px;transform:translateX(-100%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.15)}
+  #menu{display:inline-flex;align-items:center;justify-content:center}
+  header select,header input[type=search]{flex:1 1 100%;min-width:0;height:42px}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;box-shadow:0 -4px 16px rgba(43,37,85,.08)}
+  nav.tabs button{flex:1;flex-direction:column;gap:2px;height:56px;font-size:11px;color:var(--muted);border-radius:10px;position:relative}
+  nav.tabs button svg{width:22px;height:22px}
+  nav.tabs button.on{background:var(--accent-soft);color:var(--navy)}
+  nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px)}
+  #guardado{position:fixed;right:10px;bottom:72px;z-index:26;background:var(--navy);color:#fff;padding:3px 8px;border-radius:8px}
+  main{grid-template-columns:1fr}
+  aside{position:fixed;top:0;bottom:0;left:0;width:86%;max-width:340px;z-index:40;transform:translateX(-100%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.18)}
   aside.abierto{transform:none}
-  #menu{display:inline-block}
-  section#vista{padding:16px 12px 120px}
-  .art{padding:14px 16px}
+  aside a{padding:11px 16px;font-size:15px}
+  .btn.cerrar-indice{display:flex;margin:6px 12px 8px}
+  section#vista{padding:12px 10px calc(96px + env(safe-area-inset-bottom))}
+  .art{padding:16px 16px;border-radius:12px}
+  .art .acciones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .art .acciones .btn{justify-content:center;padding:8px 6px;font-size:13px}
+  .art .acciones .btn .lbl-largo{display:none}
+  #barra{left:8px!important;right:8px;top:auto!important;bottom:calc(70px + env(safe-area-inset-bottom));justify-content:space-between;flex-wrap:wrap}
+  #barra[style*="flex"]{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+  #barra button{width:auto;height:40px;grid-column:span 3}
+  #barra .txt{height:42px;grid-column:span 4;justify-content:center}
+  #barra .sep{display:none}
+  .fondo{align-items:flex-end;padding:0}
+  .modal{border-radius:18px 18px 0 0;max-height:92dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .fila .btn{flex:1;justify-content:center}
+  #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
 }
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
 </style>
 </head>
 <body>
 <div id="demo-banda">Modo demostración: los cambios no se guardan. <a href="#" id="salir-demo">Conectar mi repositorio</a></div>
 <header>
-  <button class="btn" id="menu" aria-label="Índice">☰</button>
+  <button id="menu" aria-label="Abrir índice">☰</button>
   <div class="marca">Mis Códigos <small id="version"></small></div>
+  <div class="herr" aria-label="Tamaño de letra">
+    <button id="letra-menos" title="Achicar letra" aria-label="Achicar letra">A−</button>
+    <button id="letra-mas" title="Agrandar letra" aria-label="Agrandar letra">A+</button>
+    <button id="letra-tipo" title="Cambiar tipo de letra" aria-label="Cambiar tipo de letra">Aa</button>
+  </div>
   <select id="sel-norma" aria-label="Norma"></select>
-  <input type="search" id="buscar" placeholder="Buscar artículo (ej. 1545) o texto…">
+  <input type="search" id="buscar" placeholder="Buscar artículo (ej. 1545) o texto…" enterkeyhint="search">
   <nav class="tabs">
-    <button data-tab="leer" class="on">Leer</button>
-    <button data-tab="notas">Mis notas</button>
-    <button data-tab="revisar">Revisar<span class="badge" id="n-rev" hidden></span></button>
-    <button data-tab="cambios">Cambios</button>
+    <button data-tab="leer" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg><span>Leer</span></button>
+    <button data-tab="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Mis notas</span></button>
+    <button data-tab="revisar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Revisar</span><span class="badge" id="n-rev" hidden></span></button>
+    <button data-tab="cambios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>Cambios</span></button>
   </nav>
   <span id="guardado"></span>
 </header>
@@ -122,14 +188,18 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent);margin-left:
 </main>
 
 <div id="barra">
-  <button data-c="amarillo" style="background:var(--amarillo)" title="Amarillo"></button>
-  <button data-c="verde" style="background:var(--verde)" title="Verde"></button>
-  <button data-c="rosado" style="background:var(--rosado)" title="Rosado"></button>
-  <button data-c="azul" style="background:var(--azul)" title="Azul"></button>
-  <button class="txt" data-c="comentar">💬 Comentar</button>
+  <button data-c="amarillo" style="background:var(--amarillo)" title="Destacar amarillo" aria-label="Destacar amarillo"></button>
+  <button data-c="verde" style="background:var(--verde)" title="Destacar verde" aria-label="Destacar verde"></button>
+  <button data-c="rosado" style="background:var(--rosado)" title="Destacar rosado" aria-label="Destacar rosado"></button>
+  <button data-c="azul" style="background:var(--azul)" title="Destacar azul" aria-label="Destacar azul"></button>
+  <span class="sep"></span>
+  <button class="txt" data-c="comentar">✎ Comentar</button>
+  <button class="txt" data-c="copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg> Copiar</button>
+  <button class="txt" data-c="citar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg> Citar</button>
 </div>
 
-<div class="fondo" id="fondo"><div class="modal" id="modal"></div></div>
+<div class="fondo" id="fondo"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
 
 <script>
 "use strict";
@@ -278,7 +348,7 @@ function renderIndice(){
   for (const a of arts()){
     if (!coincide(a, q)) continue;
     if (++cuenta > 400 && q) break;
-    const g = a.ruta.join(" · ");
+    const g = rutaLegible(a.ruta);
     if (g !== grupo){ html += `<div class="grupo">${esc(g || "—")}</div>`; grupo = g; }
     const ns = notasDe(a.idParte), rev = ns.some(n => n.estado === "revisar");
     html += `<a href="#n=${S.norma}&a=${a.idParte}" data-art="${a.idParte}" class="${a.idParte===S.artFoco?"on":""} ${a.derogado?"derog":""}">${esc(a.etiqueta||a.nombre)}${ns.length?`<span class="pin ${rev?"rev":""}">${rev?"⚠ ":""}✎${ns.length}</span>`:""}</a>`;
@@ -296,13 +366,15 @@ function tarjetaArt(a){
     </div>`).join("");
   return `<article class="art ${a.derogado?"derogado":""} ${a.idParte===S.artFoco?"foco":""}" id="art-${a.idParte}" data-art="${a.idParte}">
     <h3>${esc(a.etiqueta||a.nombre)}${a.derogado?" <small>(derogado)</small>":""}</h3>
-    <div class="ruta">${esc(a.ruta.join(" · "))}${a.titulo?" · "+esc(a.titulo):""}</div>
+    <div class="ruta">${esc(rutaLegible(a.ruta))}${a.titulo?" · "+esc(a.titulo):""}</div>
     <div class="texto" data-texto="${a.idParte}">${htmlTexto(a)}</div>
     ${a.margen?`<div class="margen">Referencias BCN: ${esc(a.margen)}</div>`:""}
     ${ns.length ? `<div class="notas">${notasHtml}</div>` : ""}
     <div class="acciones">
-      <button class="btn" data-nota-art="${a.idParte}">＋ Nota al artículo</button>
-      <a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idNorma=${S.norma}&idParte=${a.idParte}">Ver en BCN ↗</a>
+      <button class="btn" data-copiar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copiar<span class="lbl-largo">artículo</span></button>
+      <button class="btn" data-citar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg>Citar<span class="lbl-largo">o copiar inciso</span></button>
+      <button class="btn" data-nota-art="${a.idParte}">＋ Nota</button>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idNorma=${S.norma}&idParte=${a.idParte}">BCN ↗</a>
     </div></article>`;
 }
 function renderLeer(){
@@ -410,8 +482,8 @@ function mostrarBarra(){
   seleccion = leerSeleccion(); const b = $("#barra");
   if (!seleccion){ b.style.display = "none"; return; }
   b.style.display = "flex";
-  const top = seleccion.rect.top - 46 < 60 ? seleccion.rect.bottom + 8 : seleccion.rect.top - 46;
-  b.style.top = top + "px"; b.style.left = Math.max(8, Math.min(innerWidth - 230, seleccion.rect.left)) + "px";
+  const top = seleccion.rect.top - 54 < 70 ? seleccion.rect.bottom + 10 : seleccion.rect.top - 54;
+  b.style.top = top + "px"; b.style.left = Math.max(8, Math.min(innerWidth - b.offsetWidth - 8, seleccion.rect.left)) + "px";
 }
 function nuevaNota(a, cita, color, comentario=""){
   return {id: uid(), idNorma: S.norma, idParte: a.idParte, articulo: a.etiqueta || a.nombre, cita, color, comentario,
@@ -445,22 +517,170 @@ function borrarNota(id){
 }
 const buscarNota = id => S.notas.notas.find(n => n.id === id);
 
+/* ---------- Preferencias de lectura ---------- */
+const PREF = (() => { try { return JSON.parse(localStorage.getItem("mc-pref") || "{}"); } catch { return {}; } })();
+function aplicarPref(){
+  const t = Math.min(28, Math.max(14, PREF.t || (matchMedia("(max-width:800px)").matches ? 18 : 18)));
+  document.documentElement.style.setProperty("--t", t + "px");
+  document.documentElement.style.setProperty("--ley", PREF.sans ? "var(--sans)" : "var(--serif)");
+  try { localStorage.setItem("mc-pref", JSON.stringify(PREF)); } catch {}
+}
+$("#letra-mas").onclick = () => { PREF.t = Math.min(28, (PREF.t || 18) + 1); aplicarPref(); toast(`Letra ${PREF.t} px`); };
+$("#letra-menos").onclick = () => { PREF.t = Math.max(14, (PREF.t || 18) - 1); aplicarPref(); toast(`Letra ${PREF.t} px`); };
+$("#letra-tipo").onclick = () => { PREF.sans = !PREF.sans; aplicarPref(); toast(PREF.sans ? "Letra sin serifa (Open Sans)" : "Letra con serifa (Source Serif)"); };
+aplicarPref();
+
+let tToast;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(tToast); tToast = setTimeout(() => t.style.display = "none", 1800); }
+async function copiar(texto, msg = "Copiado"){
+  try { await navigator.clipboard.writeText(texto); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove();
+  }
+  toast(msg);
+}
+
+/* ---------- Citas ---------- */
+const ORDINALES = ["primero","segundo","tercero","cuarto","quinto","sexto","séptimo","octavo","noveno","décimo","undécimo","duodécimo","decimotercero","decimocuarto","decimoquinto","decimosexto","decimoséptimo","decimoctavo","decimonoveno","vigésimo"];
+const PREFIJO_ART = /^\s*(?:art(?:[íi]culo)?)\.?\s*\d+[^.\-–]*?(?:°|º)?\s*[.\-–]+\s*/i;
+function fragmentos(a){ // incisos, números y letras del artículo
+  const partes = a.texto.split("\n").map(x => x.trim()).filter(Boolean);
+  let inc = 0;
+  return partes.map((p, i) => {
+    const texto = i === 0 ? p.replace(PREFIJO_ART, "") : p;
+    let m;
+    if ((m = p.match(/^(\d+)\s*[°º.)\-]/))) return {texto, corto: `N° ${m[1]}`, largo: `número ${m[1]}`};
+    if ((m = p.match(/^([a-zñ])\)/i))) return {texto, corto: `letra ${m[1].toLowerCase()})`, largo: `letra ${m[1].toLowerCase()})`};
+    inc++;
+    return {texto, corto: `Inciso ${inc}°`, largo: `inciso ${ORDINALES[inc-1] || inc + "°"}`};
+  });
+}
+function oracion(s){ s = s.replace(/\.\s*$/, "").trim(); if (s && s === s.toUpperCase()) { s = s.toLowerCase(); } return s.charAt(0).toUpperCase() + s.slice(1); }
+function nivel(r){ // "LIBRO CUARTO DE LAS OBLIGACIONES…" -> {tipo:"Libro Cuarto", nombre:"De las obligaciones…"}
+  const m = r.match(/^(LIBRO|T[ÍI]TULO|P[ÁA]RRAFO|CAP[ÍI]TULO|SECCI[ÓO]N|§)\s*([0-9IVXLCDM]+[°º]?(?:\s*bis)?|[A-ZÁÉÍÓÚa-záéíóú]+)\.?\s+(.*)$/i);
+  if (!m) return {tipo: "", nombre: oracion(r)};
+  let tipo = m[1] === "§" ? "Párrafo" : oracion(m[1].replace(/TITULO/i,"Título").replace(/PARRAFO/i,"Párrafo").replace(/CAPITULO/i,"Capítulo").replace(/SECCION/i,"Sección"));
+  let num = m[2];
+  if (!/^[IVXLCDM]+$/i.test(num) || num.length > 6) num = /^\d/.test(num) ? num : oracion(num); else num = num.toUpperCase();
+  return {tipo: `${tipo} ${num}`, nombre: oracion(m[3])};
+}
+function rutaLegible(ruta){ return ruta.map(nivel).map(n => n.tipo ? `${n.tipo}: ${n.nombre}` : n.nombre).join(" · "); }
+function palabrasCompletas(a, t){
+  const base = a.texto, i = base.indexOf(t); if (i < 0) return t;
+  let ini = i, fin = i + t.length; const letra = /[\p{L}\p{N}]/u;
+  while (ini > 0 && letra.test(base[ini-1]) && letra.test(base[ini])) ini--;
+  while (fin < base.length && letra.test(base[fin]) && letra.test(base[fin-1])) fin++;
+  return base.slice(ini, fin).trim();
+}
+function nombreNorma(id){ return S.normas.find(n => String(n.idNorma) === String(id))?.nombre || S.datos[id]?.norma?.nombre || ""; }
+function delNorma(nom){ return /^(ley|constitución)/i.test(nom) ? `de la ${nom}` : `del ${nom}`; }
+function articuloTexto(a){ return (a.etiqueta || a.nombre).replace(/^Art\.\s*/, "artículo "); }
+function fechaCL(f){ const m = (f||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : f; }
+
+function armarCita(a, sel, formato){
+  const nom = nombreNorma(S.norma), frs = fragmentos(a);
+  const art = articuloTexto(a);
+  let texto, ref = "";
+  if (sel.tipo === "art"){ texto = frs.map(f => f.texto).join("\n"); }
+  else if (sel.tipo === "frag"){ texto = frs[sel.i].texto; ref = frs[sel.i].largo; }
+  else { texto = sel.texto; }
+  if (formato === "texto") return texto;
+  const artMay = art.charAt(0).toUpperCase() + art.slice(1);
+  const v = S.datos[S.norma]?.norma?.fechaVersion;
+  const url = `https://www.bcn.cl/leychile/navegar?idNorma=${S.norma}&idParte=${a.idParte}`;
+  if (formato === "escrito"){
+    const sujeto = `${art}${ref ? " " + ref : ""} ${delNorma(nom)}`;
+    const t = texto.replace(/\n/g, " ").replace(/[.;:,]\s*$/, "");
+    if (sel.tipo === "sel") return `El ${sujeto} establece, en lo pertinente, que «${t}».`;
+    return `El ${sujeto} dispone: «${t}».`;
+  }
+  // ficha
+  const niveles = a.ruta.map(nivel).map(n => n.tipo ? `${n.tipo}: ${n.nombre}` : n.nombre);
+  return [nom, ...niveles, `${artMay}${ref ? ", " + ref : ""}${sel.tipo === "sel" ? " (extracto)" : ""}`, "",
+          `«${texto}»`, "", `Fuente: BCN – LeyChile, texto vigente${v ? " (versión " + fechaCL(v) + ")" : ""}.`, url].join("\n");
+}
+
+function abrirCita(a, inicial){
+  let sel = inicial || {tipo: "art"};
+  let formato = sel.tipo === "sel" ? "ficha" : "ficha";
+  const frs = fragmentos(a);
+  const chips = [`<button class="chip" data-sel="art">Artículo completo</button>`]
+    .concat(frs.length > 1 ? frs.map((f, i) => `<button class="chip" data-sel="frag" data-i="${i}" title="${esc(f.texto.slice(0, 120))}">${esc(f.corto)}</button>`) : [])
+    .concat(sel.tipo === "sel" ? [`<button class="chip" data-sel="sel">Texto seleccionado</button>`] : []);
+  $("#modal").innerHTML = `<h4>Copiar o citar · ${esc(a.etiqueta || a.nombre)}</h4>
+    <div class="etq">¿Qué parte?</div><div class="chips" id="c-partes">${chips.join("")}</div>
+    <div class="etq">Formato</div><div class="chips" id="c-formato">
+      <button class="chip" data-f="ficha">Cita con referencia</button>
+      <button class="chip" data-f="escrito">Para escrito</button>
+      <button class="chip" data-f="texto">Solo el texto</button></div>
+    <div class="vista-cita" id="c-vista"></div>
+    <div class="fila"><button class="btn" id="c-cerrar">Cerrar</button><button class="btn" id="c-ventana">Nueva ventana ↗</button><button class="btn pri" id="c-copiar">Copiar</button></div>`;
+  const pintar = () => {
+    $("#c-partes").querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.sel === sel.tipo && (sel.tipo !== "frag" || +c.dataset.i === sel.i)));
+    $("#c-formato").querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.f === formato));
+    $("#c-vista").textContent = armarCita(a, sel, formato);
+  };
+  $("#c-partes").onclick = e => { const c = e.target.closest(".chip"); if (!c) return;
+    sel = c.dataset.sel === "frag" ? {tipo: "frag", i: +c.dataset.i} : c.dataset.sel === "sel" ? inicial : {tipo: "art"}; pintar(); };
+  $("#c-formato").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; formato = c.dataset.f; pintar(); };
+  $("#c-cerrar").onclick = cerrarModal;
+  $("#c-copiar").onclick = () => copiar(armarCita(a, sel, formato), formato === "texto" ? "Texto copiado" : "Cita copiada");
+  $("#c-ventana").onclick = () => ventanaCita(a, sel);
+  $("#fondo").style.display = "flex"; pintar();
+}
+
+function ventanaCita(a, sel){
+  const ficha = armarCita(a, sel, "ficha"), escrito = armarCita(a, sel, "escrito");
+  const lineas = ficha.split("\n"), i = lineas.indexOf("");
+  const cab = lineas.slice(0, i), cuerpo = ficha.slice(ficha.indexOf("«"), ficha.lastIndexOf("»") + 1), pie = lineas.slice(-2);
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(cab[cab.length-1])} · ${esc(cab[0])}</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F4F6FA;font:15px/1.5 "Open Sans",system-ui,sans-serif;color:#1E2230}
+.hoja{max-width:760px;margin:32px auto;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(43,37,85,.1);overflow:hidden}
+.cab{background:#2B2555;color:#fff;padding:22px 28px}.cab .ley{font-size:22px;font-weight:700}.cab .niv{color:#9EBAD5;font-size:13px;margin-top:4px}
+.art{padding:22px 28px 0;font-size:18px;font-weight:700;color:#2B2555}
+blockquote{margin:12px 28px 0;padding:6px 0 6px 18px;border-left:4px solid #5381AB;font-family:"Source Serif 4",Georgia,serif;font-size:19px;line-height:1.7;white-space:pre-wrap}
+.pie{padding:18px 28px;color:#6D6E71;font-size:12px}.pie a{color:#5381AB;word-break:break-all}
+.esc{margin:0 28px;padding:12px 14px;background:#F4F6FA;border-radius:10px;font-family:"Source Serif 4",Georgia,serif;font-size:16px}
+.acc{display:flex;gap:8px;padding:0 28px 24px;flex-wrap:wrap}button{font:inherit;border:1px solid #E1E6EE;background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer}button.pri{background:#2B2555;color:#fff;border-color:#2B2555}
+@media print{body{background:#fff}.hoja{box-shadow:none;margin:0}.acc{display:none}}</style></head><body>
+<div class="hoja"><div class="cab"><div class="ley">${esc(cab[0])}</div>${cab.slice(1, -1).map(c => `<div class="niv">${esc(c)}</div>`).join("")}</div>
+<div class="art">${esc(cab[cab.length-1])}</div><blockquote>${esc(cuerpo)}</blockquote>
+<div class="pie">${esc(pie[0])}<br><a href="${esc(pie[1])}">${esc(pie[1])}</a></div>
+<div class="pie" style="padding-top:0">Para escrito:</div><div class="esc">${esc(escrito)}</div><div style="height:16px"></div>
+<div class="acc"><button class="pri" onclick="navigator.clipboard.writeText(document.getElementById('f').value).then(()=>this.textContent='Copiado ✓')">Copiar cita</button><button onclick="navigator.clipboard.writeText(document.getElementById('e').value).then(()=>this.textContent='Copiado ✓')">Copiar para escrito</button><button onclick="print()">Imprimir / PDF</button></div></div>
+<textarea id="f" hidden>${esc(ficha)}</textarea><textarea id="e" hidden>${esc(escrito)}</textarea></body></html>`;
+  const w = window.open("", "_blank");
+  if (!w){ toast("El navegador bloqueó la ventana nueva"); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
 /* ---------- Eventos ---------- */
 document.addEventListener("mouseup", e => { if (!e.target.closest?.("#barra")) setTimeout(mostrarBarra, 10); });
 document.addEventListener("selectionchange", () => { if (matchMedia("(pointer:coarse)").matches) setTimeout(mostrarBarra, 250); });
 $("#barra").addEventListener("mousedown", e => e.preventDefault());
 $("#barra").addEventListener("click", e => {
-  const c = e.target.dataset.c; if (!c || !seleccion) return;
+  const c = e.target.closest("[data-c]")?.dataset.c; if (!c || !seleccion) return;
   const {a, exacto, prefijo, sufijo} = seleccion;
+  if (c === "copiar" || c === "citar"){
+    const textoSel = palabrasCompletas(a, (() => { const r = window.getSelection(); return r && !r.isCollapsed ? r.toString().replace(/✎/g, "").trim() : exacto; })());
+    $("#barra").style.display = "none"; window.getSelection().removeAllRanges();
+    if (c === "copiar") copiar(textoSel, "Texto copiado"); else abrirCita(a, {tipo: "sel", texto: textoSel});
+    return;
+  }
   const n = nuevaNota(a, {exacto, prefijo, sufijo}, c === "comentar" ? "amarillo" : c);
   $("#barra").style.display = "none"; window.getSelection().removeAllRanges();
   if (c === "comentar") abrirModal(n, true); else { S.notas.notas.push(n); render(); guardar(); }
 });
 $("#fondo").addEventListener("click", e => { if (e.target.id === "fondo") cerrarModal(); });
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-nota],[data-editar],[data-nota-art],[data-borrar],[data-visto],[data-revisar],[data-ir],[data-art],[data-mover],[data-tab]");
+  const t = e.target.closest("[data-copiar-art],[data-citar-art],[data-nota],[data-editar],[data-nota-art],[data-borrar],[data-visto],[data-revisar],[data-ir],[data-art],[data-mover],[data-tab]");
   if (!t) return;
   if (t.dataset.tab){ S.tab = t.dataset.tab; render(); return; }
+  if (t.dataset.copiarArt){ const a = artPorId(t.dataset.copiarArt); copiar(armarCita(a, {tipo:"art"}, "ficha"), "Artículo copiado con su referencia"); return; }
+  if (t.dataset.citarArt){ abrirCita(artPorId(t.dataset.citarArt)); return; }
   if (t.dataset.nota && t.tagName === "MARK"){ if (!window.getSelection().isCollapsed) return; abrirModal(buscarNota(t.dataset.nota), false); return; }
   if (t.dataset.editar){ e.preventDefault(); abrirModal(buscarNota(t.dataset.editar), false); return; }
   if (t.dataset.notaArt){ abrirModal(nuevaNota(artPorId(t.dataset.notaArt), null, "azul"), true); return; }
