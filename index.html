@@ -48,6 +48,8 @@ header select,header input[type=search]{border:1px solid rgba(255,255,255,.18);b
 header select option{color:var(--ink)}
 header input[type=search]{flex:1;min-width:180px}
 header input[type=search]::placeholder{color:rgba(255,255,255,.65)}
+.caja-busq{display:flex;gap:6px;flex:1;min-width:220px}
+#btn-ia{border:1px solid rgba(255,255,255,.3);background:#fff;color:var(--navy);border-radius:10px;height:40px;padding:0 12px;font-weight:700;font-size:15px;white-space:nowrap}
 .herr{display:flex;gap:4px;align-items:center}
 .herr button,#menu{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;height:40px;min-width:40px;padding:0 10px;color:#fff;font-weight:600}
 .herr button:hover,#menu:hover{background:rgba(255,255,255,.2)}
@@ -130,6 +132,9 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .adm-t{color:var(--navy);font-size:14px}
 .adm-m{font-size:13px;color:var(--ink);margin-top:2px}
 .adm-r{font-family:var(--ley);font-size:15px;line-height:1.6;margin-top:6px;white-space:pre-wrap}
+.fila-libro{flex-wrap:wrap}
+.fila-libro .btn{white-space:nowrap}
+.ir-pag{display:inline-flex;align-items:center;background:#FFF3D6;color:#7A4B00;border:1px solid #F2C46B;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:40px}
 .lnk{border:0;background:none;color:var(--accent-2);padding:4px 0;font-size:13px;margin-top:4px}
 .form label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 3px}
 .form input,.form select,.form textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}
@@ -165,6 +170,10 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
   .marca small,#guardado:empty{display:none}
   #menu{display:inline-flex;align-items:center;justify-content:center}
   header select,header input[type=search]{flex:1 1 100%;min-width:0;height:42px}
+  .caja-busq{flex:1 1 100%;min-width:0}
+  .fila-libro .ir-pag{flex:1 1 100%;justify-content:center;order:-1}
+  .fila-libro .btn{flex:1 1 auto;padding:8px 10px;justify-content:center}
+  #btn-ia{height:42px}
   nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;box-shadow:0 -4px 16px rgba(43,37,85,.08)}
   nav.tabs button{flex:1;flex-direction:column;gap:2px;height:56px;font-size:11px;color:var(--muted);border-radius:10px;position:relative}
   nav.tabs button svg{width:22px;height:22px}
@@ -207,7 +216,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
     <button id="letra-tipo" title="Cambiar tipo de letra" aria-label="Cambiar tipo de letra">Aa</button>
   </div>
   <select id="sel-norma" aria-label="Norma"></select>
-  <input type="search" id="buscar" placeholder="Buscar artículo (ej. 1545) o texto…" enterkeyhint="search">
+  <div class="caja-busq"><input type="search" id="buscar" placeholder="Buscar artículo (ej. 1545) o texto…" enterkeyhint="search"><button id="btn-ia" title="Preguntar con IA" aria-label="Preguntar con IA">✨<span class="lbl-largo"> IA</span></button></div>
   <div id="nav-busq" hidden>
     <button id="b-prev" aria-label="Resultado anterior">‹</button>
     <span id="b-pos"></span>
@@ -248,7 +257,7 @@ const COLORES = ["amarillo","verde","rosado","azul"];
 const S = {cfg:null, demo:false, normas:[], datos:{}, cambios:{}, notas:{version:1,notas:[]}, shaNotas:null,
            norma:null, tab:"leer", artFoco:null, busqueda:"", borradas:new Set(), guardando:false, pendiente:false};
 const $ = s => document.querySelector(s);
-const esc = s => (s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm = s => (s||"").replace(/\s+/g," ").trim();
 const hoy = () => new Date().toLocaleString("sv-SE",{timeZone:"America/Santiago"}).slice(0,16);
 const uid = () => "n" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
@@ -838,7 +847,9 @@ function itemLibro(e){
     <div class="adm-t"><b>📖 ${esc(l.autor ? l.autor + " — " : "")}${esc(l.titulo)}</b>${l.anio ? " (" + esc(l.anio) + ")" : ""}</div>
     <div class="meta">${esc(paginasTexto(e))}${e[2].some(x => !x) ? " · *página del PDF" : ""}${l.escaneado ? " · texto reconocido de escaneo" : ""}</div>
     <div class="adm-r" style="font-size:14px;color:var(--muted)">${esc(e[3])}</div>
-    <div class="fila" style="justify-content:flex-start;margin-top:6px">
+    <div class="fila fila-libro" style="justify-content:flex-start;margin-top:6px">
+      ${l.apple ? `<a class="btn pri" href="ibooks://assetid/${esc(l.apple)}" data-abrir-libro="${esc(e[2][0] ? "p. " + e[2][0] : "p. " + e[1][0] + " del PDF")}" title="Abrir en la app Libros">📖 Abrir</a>` : ""}
+      <span class="ir-pag" title="Página donde se cita este artículo">ir a ${e[2][0] ? "p. " + esc(e[2][0]) : "p. " + esc(e[1][0]) + " del PDF"}</span>
       <button class="btn" data-citar-libro="${esc(e[0])}" data-k="${esc(JSON.stringify([e[1][0], e[2][0]]))}">Copiar cita</button>
       <button class="btn" data-editar-libro="${esc(e[0])}">Datos del libro</button></div>
   </div>`;
@@ -982,6 +993,7 @@ async function guardarFichas(){
   } catch (e){ marcarGuardado("⚠ No se pudo guardar"); alert("No se pudo guardar en GitHub: " + e.message); }
   F.guardando = false; if (F.pendiente){ F.pendiente = false; guardarFichas(); }
 }
+document.addEventListener("click", e => { const b = e.target.closest("[data-abrir-libro]"); if (b) toast("Abriendo en Libros · busca la " + b.dataset.abrirLibro); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-copiar-busqueda]"); if (b) copiar(b.dataset.copiarBusqueda, "Términos copiados: pégalos en el buscador"); });
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-citar-libro],[data-editar-libro],[data-fuente],[data-expandir],[data-ver-mas],[data-citar-adm],[data-citar-ficha],[data-editar-ficha],[data-nueva-ficha],[data-concordar],[data-borrar-ficha]");
@@ -1112,6 +1124,125 @@ $("#sel-norma").addEventListener("change", async e => { S.norma = e.target.value
 $("#menu").addEventListener("click", () => $("#indice").classList.toggle("abierto"));
 document.addEventListener("click", e => { if (e.target.closest("[data-cerrar-indice]")) $("#indice").classList.remove("abierto"); });
 $("#salir-demo").addEventListener("click", e => { e.preventDefault(); localStorage.removeItem("mc-demo"); location.reload(); });
+
+/* ---------- Búsqueda con IA (Claude) ---------- */
+// La clave queda solo en este navegador (localStorage "mc-ia"); nunca se guarda en el repositorio.
+const IA = {cfg: null, ultima: null};
+try { IA.cfg = JSON.parse(localStorage.getItem("mc-ia") || "null"); } catch {}
+const MODELOS_IA = [["claude-haiku-5-5", "Haiku · rápido y económico"], ["claude-sonnet-5-5", "Sonnet · más preciso"]];
+async function llamarClaude(system, usuario, maxTokens = 1200){
+  const r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST",
+    headers: {"x-api-key": IA.cfg.clave, "anthropic-version": "2023-06-01", "content-type": "application/json", "anthropic-dangerous-direct-browser-access": "true"},
+    body: JSON.stringify({model: IA.cfg.modelo || MODELOS_IA[0][0], max_tokens: maxTokens, system, messages: [{role: "user", content: usuario}]})});
+  if (!r.ok){
+    let msg = ""; try { msg = (await r.json()).error?.message || ""; } catch {}
+    const err = new Error(r.status === 401 ? "La clave API no es válida." : r.status === 429 ? "Límite de uso alcanzado; espera un momento." : r.status === 400 && /credit/i.test(msg) ? "Tu cuenta de Anthropic no tiene saldo." : `Error ${r.status}: ${msg}`);
+    err.status = r.status; throw err;
+  }
+  const d = await r.json();
+  return (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+}
+function pantallaClaveIA(despues){
+  $("#modal").innerHTML = `<h4>✨ Búsqueda con IA</h4>
+    <p style="margin-top:0">Pega aquí tu clave API de Claude (empieza con <code>sk-ant-</code>). Queda guardada <b>solo en este navegador</b>, no se sube a GitHub. Repite este paso en cada dispositivo.</p>
+    <div class="form"><label>Clave API de Claude</label><input id="ia-clave" type="password" autocomplete="off" placeholder="sk-ant-…" value="">
+    <label>Modelo</label><select id="ia-modelo">${MODELOS_IA.map(([v, t]) => `<option value="${v}" ${IA.cfg?.modelo === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div class="meta" style="margin-top:8px">Cada pregunta usa tu saldo de Anthropic (con Haiku, una fracción de centavo). Te recomiendo fijar un límite mensual en console.anthropic.com.</div>
+    <div class="fila">${IA.cfg ? `<button class="btn peligro" id="ia-olvidar">Olvidar clave</button>` : ""}<button class="btn" id="ia-cancelar">Cancelar</button><button class="btn pri" id="ia-ok">Guardar</button></div>`;
+  $("#fondo").style.display = "flex";
+  $("#ia-cancelar").onclick = cerrarModal;
+  if ($("#ia-olvidar")) $("#ia-olvidar").onclick = () => { localStorage.removeItem("mc-ia"); IA.cfg = null; cerrarModal(); toast("Clave eliminada de este navegador"); };
+  $("#ia-ok").onclick = () => {
+    const clave = $("#ia-clave").value.trim() || IA.cfg?.clave;
+    if (!clave) return alert("Pega tu clave API.");
+    IA.cfg = {clave, modelo: $("#ia-modelo").value};
+    try { localStorage.setItem("mc-ia", JSON.stringify(IA.cfg)); } catch {}
+    despues ? despues() : cerrarModal();
+  };
+}
+function abrirIA(){
+  if (!IA.cfg) return pantallaClaveIA(abrirIA);
+  const q = $("#buscar").value.trim();
+  const nom = S.normas.find(n => String(n.idNorma) === String(S.norma))?.nombre || "esta norma";
+  $("#modal").innerHTML = `<h4>✨ Pregunta con IA</h4>
+    <div class="form"><label>Tu pregunta o tema, en lenguaje normal</label>
+    <textarea id="ia-q" placeholder="ej. ¿Qué pasa si el empleador no paga las cotizaciones previsionales?">${esc(q)}</textarea>
+    <label>Buscar en</label><select id="ia-alcance"><option value="una">${esc(nom)}</option><option value="todas">Todos mis códigos</option></select></div>
+    <div class="fila"><button class="btn" id="ia-conf" title="Clave y modelo">⚙︎</button><button class="btn" id="ia-cancelar">Cerrar</button><button class="btn pri" id="ia-ir">Preguntar</button></div>
+    <div id="ia-res">${IA.ultima || ""}</div>`;
+  $("#fondo").style.display = "flex";
+  $("#ia-q").focus();
+  $("#ia-cancelar").onclick = cerrarModal;
+  $("#ia-conf").onclick = () => pantallaClaveIA(abrirIA);
+  $("#ia-ir").onclick = () => preguntarIA($("#ia-q").value.trim(), $("#ia-alcance").value);
+  $("#ia-q").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("#ia-ir").click(); });
+}
+function puntuar(a, terminos){
+  const t = a._n ||= sinTil(a.texto + " " + (a.titulo || ""));
+  let p = 0;
+  for (const x of terminos) if (x && t.includes(x)) p += x.includes(" ") ? 3 : 1;
+  return p;
+}
+async function preguntarIA(q, alcance){
+  if (!q) return;
+  const res = $("#ia-res"), boton = $("#ia-ir");
+  const estado = m => res.innerHTML = `<div class="meta" style="margin-top:12px">⏳ ${esc(m)}</div>`;
+  boton.disabled = true;
+  try {
+    const ids = alcance === "todas" ? S.normas.map(n => String(n.idNorma)) : [String(S.norma)];
+    const lista = S.normas.filter(n => ids.includes(String(n.idNorma))).map(n => `${n.idNorma} = ${n.nombre}`).join("\n");
+    estado("Interpretando la pregunta…");
+    const cargas = Promise.all(ids.map(id => cargarNorma(id)));
+    const t1 = await llamarClaude(
+      "Eres un abogado chileno experto que ayuda a buscar en códigos y leyes chilenas vigentes. Devuelve SOLO un objeto JSON, sin texto adicional.",
+      `Pregunta: ${q}\n\nNormas disponibles (idNorma = nombre):\n${lista}\n\nDevuelve JSON con esta forma:\n{"terminos": [8 a 15 palabras o frases cortas, en minúsculas y sin tildes, tal como aparecerían en el texto legal: sinónimos, términos técnicos y raíces útiles], "articulos": [{"idNorma": "...", "numero": "1545"} … hasta 12 artículos que probablemente respondan, solo de las normas disponibles]}`, 700);
+    let plan = {terminos: [], articulos: []};
+    try { plan = JSON.parse(t1.match(/\{[\s\S]*\}/)[0]); } catch {}
+    estado("Buscando en el texto vigente…");
+    await cargas;
+    const terminos = [...new Set([...(plan.terminos || []), ...sinTil(q).split(/\W+/).filter(w => w.length > 4)].map(sinTil).filter(Boolean))];
+    const sugeridos = new Set();
+    for (const s of plan.articulos || []){
+      const n = String(s.idNorma || ""), num = String(s.numero || "").trim();
+      if (!ids.includes(n) || !num) continue;
+      const a = (S.datos[n]?.articulos || []).find(x => !x.derogado && coincide(x, num));
+      if (a) sugeridos.add(n + ":" + a.idParte);
+    }
+    const cand = [];
+    for (const n of ids) for (const a of S.datos[n]?.articulos || []){
+      if (a.derogado) continue;
+      const k = n + ":" + a.idParte, p = puntuar(a, terminos) + (sugeridos.has(k) ? 6 : 0);
+      if (p > 0) cand.push({k, n, a, p});
+    }
+    cand.sort((x, y) => y.p - x.p);
+    const top = cand.slice(0, 24);
+    if (!top.length){ res.innerHTML = `<div class="aviso" style="margin-top:12px">No encontré artículos relacionados. Prueba con otras palabras o busca en todos tus códigos.</div>`; return; }
+    estado(`Leyendo ${top.length} artículos y redactando la respuesta…`);
+    const contexto = top.map(c => `[[${c.k}]] ${etqArt(c.n, c.a.idParte)}\n${c.a.texto.slice(0, 1800)}`).join("\n\n---\n\n");
+    const t2 = await llamarClaude(
+      "Eres un asistente jurídico chileno. Responde en español, claro y breve (máximo 250 palabras), usando ÚNICAMENTE los artículos entregados, que son el texto vigente según la BCN. Cita cada artículo que uses escribiendo su identificador exacto entre dobles corchetes, por ejemplo [[172986:1234]]. No inventes artículos, leyes ni jurisprudencia. Si los artículos entregados no bastan para responder, dilo y sugiere qué buscar. Al final, en una línea que empiece con 'Más relevantes:', lista los 3 a 6 identificadores más útiles.",
+      `Pregunta: ${q}\n\nArtículos:\n\n${contexto}`, 1200);
+    const validos = new Map(top.map(c => [c.k, c]));
+    const enlazar = h => h.replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, n, p) => validos.has(n + ":" + p) ? enlaceArt(n, p) : "");
+    const cuerpo = enlazar(esc(t2).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")).replace(/\n/g, "<br>");
+    const chips = terminos.slice(0, 12).map(x => `<button class="btn" data-ia-termino="${esc(x)}" style="min-height:32px;padding:4px 10px;font-size:13px">${esc(x)}</button>`).join(" ");
+    IA.ultima = `<div class="adm" style="margin-top:14px"><div class="adm-t"><b>Respuesta</b> <span class="meta">· ${esc(q)}</span></div>
+      <div style="margin-top:8px;line-height:1.6">${cuerpo}</div>
+      <div class="meta" style="margin-top:10px">Generada por IA a partir del texto vigente de tus códigos. Verifica siempre el artículo antes de citarlo.</div></div>
+      <details style="margin-top:8px"><summary class="meta">Artículos revisados (${top.length}) y términos buscados</summary>
+      <div style="margin:8px 0">${top.map(c => enlaceArt(c.n, c.a.idParte)).join(" · ")}</div><div class="fila" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${chips}</div></details>`;
+    res.innerHTML = IA.ultima;
+  } catch (e){
+    res.innerHTML = `<div class="aviso" style="margin-top:12px">${esc(e.message || String(e))}${e.status === 401 ? ` <a href="#" id="ia-reclave">Cambiar clave</a>` : ""}</div>`;
+    if ($("#ia-reclave")) $("#ia-reclave").onclick = ev => { ev.preventDefault(); pantallaClaveIA(abrirIA); };
+  } finally { boton.disabled = false; }
+}
+$("#btn-ia").addEventListener("click", abrirIA);
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-ia-termino]");
+  if (t){ cerrarModal(); $("#buscar").value = t.dataset.iaTermino; buscar(t.dataset.iaTermino); return; }
+  if (e.target.closest("#ia-res [data-ir]")) cerrarModal();
+});
 
 /* ---------- Configuración ---------- */
 function pantallaConfig(err){
