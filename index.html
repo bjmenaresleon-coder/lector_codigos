@@ -134,6 +134,9 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .adm-r{font-family:var(--ley);font-size:15px;line-height:1.6;margin-top:6px;white-space:pre-wrap}
 .ref-doct{display:inline-block;background:#FFF3D6;color:#5A3800;border:1px solid #F2C46B;border-radius:8px;padding:2px 8px;margin:2px 0;text-decoration:none;font-size:.95em;line-height:1.4}
 .ref-adm{display:inline-block;background:#E8F0F8;color:var(--navy);border:1px solid var(--celeste);border-radius:8px;padding:2px 8px;margin:2px 0;font:inherit;font-size:.95em;line-height:1.4;cursor:pointer;text-align:left}
+.ia-sec{font-weight:700;color:var(--navy);margin-top:10px}
+.ia-li{padding-left:16px;position:relative;margin:3px 0}.ia-li::before{content:"•";position:absolute;left:4px;color:var(--azul-ccdo)}
+.ia-hist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.ia-hist .chip{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fila-libro{flex-wrap:wrap}
 .fila-libro .btn{white-space:nowrap}
 .ir-pag{display:inline-flex;align-items:center;background:#FFF3D6;color:#7A4B00;border:1px solid #F2C46B;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:40px}
@@ -303,6 +306,7 @@ async function cargar(){
     const {datos, sha} = await leerNotasRemotas();
     S.notas = datos; S.shaNotas = sha;
     await cargarFichas();
+    gh("data/estado.json", {raw: true, permitir404: true}).then(t => { S.estado = t ? JSON.parse(t) : null; if (S.tab === "cambios") render(); }).catch(() => {});
   }
   $("#sel-norma").innerHTML = S.normas.map(n => `<option value="${n.idNorma}">${esc(n.nombre)}</option>`).join("");
   S.norma = S.normas[0]?.idNorma;
@@ -492,13 +496,20 @@ function renderRevisar(){
     return itemNota(n, extra);
   }).join("") : `<div class="vacio">✓ Nada pendiente. Cuando la BCN modifique un artículo donde tengas notas, aparecerán aquí (y te llegará un WhatsApp).</div>`;
 }
+function estadoRevision(){
+  const e = S.estado; if (!e) return "";
+  const fallos = Object.entries(e.fallos || {});
+  const nombre = id => S.normas.find(n => String(n.idNorma) === String(id))?.nombre || id;
+  return `<div class="meta" style="margin:0 0 10px">Última revisión automática en la BCN: <b>${esc(e.ultima_revision || "?")}</b>. Se revisa todos los días.</div>
+    ${fallos.length ? `<div class="aviso" style="margin-bottom:12px">⚠ No se pudo revisar: ${fallos.map(([id, d]) => `${esc(nombre(id))} (${d} día${d > 1 ? "s" : ""})`).join(", ")}. Se muestran los últimos datos descargados; tus notas no se pierden.</div>` : ""}`;
+}
 function renderCambios(){
   const reg = S.cambios[S.norma] || [];
   const etiqueta = {modificado:"Modificado", nuevo:"Nuevo", derogado:"Derogado", eliminado:"Eliminado"};
-  $("#vista").innerHTML = reg.length ? reg.map(r => `<div class="lista-item"><h4>Revisión ${esc(r.fecha)} — versión BCN ${esc(r.fechaVersion)} <small style="color:var(--muted)">(antes ${esc(r.fechaVersionAnterior||"?")})</small></h4>
+  $("#vista").innerHTML = estadoRevision() + (reg.length ? reg.map(r => `<div class="lista-item"><h4>Revisión ${esc(r.fecha)} — versión BCN ${esc(r.fechaVersion)} <small style="color:var(--muted)">(antes ${esc(r.fechaVersionAnterior||"?")})</small></h4>
      ${r.cambios.map(c => `<details style="margin:6px 0"><summary><b>${esc(c.nombre)}</b> · ${etiqueta[c.tipo]}</summary><div class="diff">${diffPalabras(c.antes||"", c.despues||"")}</div>
        ${c.tipo!=="eliminado"?`<a href="#n=${S.norma}&a=${c.idParte}" data-ir="${c.idParte}" data-norma="${S.norma}" class="btn" style="display:inline-block;margin-top:6px">Ir al artículo</a>`:""}</details>`).join("")}
-   </div>`).join("") : `<div class="vacio">Sin cambios registrados desde que empezó el seguimiento.</div>`;
+   </div>`).join("") : `<div class="vacio">Sin cambios registrados desde que empezó el seguimiento.</div>`);
 }
 
 /* ---------- Guardado ---------- */
@@ -1180,6 +1191,22 @@ function pantallaClaveIA(despues){
     despues ? despues() : cerrarModal();
   };
 }
+function historialIA(){ try { return JSON.parse(localStorage.getItem("mc-ia-hist") || "[]"); } catch { return []; } }
+function guardarHistorialIA(q){
+  const h = [q, ...historialIA().filter(x => x !== q)].slice(0, 8);
+  try { localStorage.setItem("mc-ia-hist", JSON.stringify(h)); } catch {}
+}
+// convierte la respuesta de Claude en HTML legible: secciones en negrita, viñetas y enlaces
+function formatoIA(texto, enlazar){
+  return texto.split("\n").map(l => {
+    let h = enlazar(esc(l).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"));
+    if (/^\s*(?:[-•*]|\d+[.)])\s+/.test(l)) return `<div class="ia-li">${h.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, "")}</div>`;
+    if (/^\s*#{1,4}\s/.test(l)) return `<div class="ia-sec">${h.replace(/^\s*#{1,4}\s/, "")}</div>`;
+    if (/^[^.]{3,60}:\s*$/.test(l.trim()) || /^(Más relevantes|Doctrina sugerida|Jurisprudencia administrativa):/i.test(l.trim()))
+      return `<div class="ia-sec">${h}</div>`;
+    return l.trim() ? `<div>${h}</div>` : `<div style="height:6px"></div>`;
+  }).join("");
+}
 function abrirIA(){
   if (!IA.cfg) return pantallaClaveIA(abrirIA);
   const q = $("#buscar").value.trim();
@@ -1188,6 +1215,7 @@ function abrirIA(){
     <div class="form"><label>Tu pregunta o tema, en lenguaje normal</label>
     <textarea id="ia-q" placeholder="ej. ¿Qué pasa si el empleador no paga las cotizaciones previsionales?">${esc(q)}</textarea>
     <label>Buscar en</label><select id="ia-alcance"><option value="una">${esc(nom)}</option><option value="todas">Todos mis códigos</option></select></div>
+    ${historialIA().length ? `<div class="ia-hist">${historialIA().map(h => `<button class="chip" data-ia-hist="${esc(h)}" title="${esc(h)}">${esc(h.length > 48 ? h.slice(0, 46) + "…" : h)}</button>`).join("")}</div>` : ""}
     <div class="fila"><button class="btn" id="ia-conf" title="Clave y modelo">⚙︎</button><button class="btn" id="ia-cancelar">Cerrar</button><button class="btn pri" id="ia-ir">Preguntar</button></div>
     <div id="ia-res">${IA.ultima || ""}</div>`;
   $("#fondo").style.display = "flex";
@@ -1196,6 +1224,7 @@ function abrirIA(){
   $("#ia-conf").onclick = () => pantallaClaveIA(abrirIA);
   $("#ia-ir").onclick = () => preguntarIA($("#ia-q").value.trim(), $("#ia-alcance").value);
   $("#ia-q").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("#ia-ir").click(); });
+  document.querySelectorAll("[data-ia-hist]").forEach(b => b.onclick = () => { $("#ia-q").value = b.dataset.iaHist; $("#ia-q").focus(); });
 }
 function puntuar(a, terminos){
   const t = a._n ||= sinTil(a.texto + " " + (a.titulo || ""));
@@ -1306,11 +1335,13 @@ async function preguntarIA(q, alcance){
   const res = $("#ia-res"), boton = $("#ia-ir");
   const estado = m => res.innerHTML = `<div class="meta" style="margin-top:12px">⏳ ${esc(m)}</div>`;
   boton.disabled = true;
+  guardarHistorialIA(q);
   try {
     const ids = alcance === "todas" ? S.normas.map(n => String(n.idNorma)) : [String(S.norma)];
     const lista = S.normas.filter(n => ids.includes(String(n.idNorma))).map(n => `${n.idNorma} = ${n.nombre}`).join("\n");
     estado("Interpretando la pregunta…");
-    const cargas = Promise.all(ids.map(id => cargarNorma(id)));
+    let listas = 0;
+    const cargas = Promise.all(ids.map(id => cargarNorma(id).then(() => { listas++; if (ids.length > 3 && listas < ids.length) estado(`Cargando tus códigos (${listas} de ${ids.length})…`); })));
     const cargaDoct = Promise.all(ids.map(id => cargarDoctrina(id))).then(cargarTemas);
     const t1 = await llamarClaude(
       "Eres un abogado chileno experto que ayuda a buscar en códigos y leyes chilenas vigentes. Devuelve SOLO un objeto JSON, sin texto adicional.",
@@ -1355,10 +1386,11 @@ async function preguntarIA(q, alcance){
     const enlazar = h => h.replace(/\[\[(A\d+)\]\]/g, (m, r) => aPorRef.has(r) ? enlaceAdmIA(aPorRef.get(r).id) : "")
       .replace(/\[\[(N\d+)\]\]/g, (m, r) => nPorRef.has(r) ? `📝 ${enlaceArt(nPorRef.get(r).n, nPorRef.get(r).p)}` : "").replace(/\[\[(L\d+)\]\]/g, (m, id) => dPorId.has(id) ? enlaceDoct(dPorId.get(id)) : "")
       .replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, n, p) => validos.has(n + ":" + p) ? enlaceArt(n, p) : "");
-    const cuerpo = enlazar(esc(t2).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")).replace(/\n/g, "<br>");
+    const cuerpo = formatoIA(t2, enlazar);
     const chips = terminos.slice(0, 12).map(x => `<button class="btn" data-ia-termino="${esc(x)}" style="min-height:32px;padding:4px 10px;font-size:13px">${esc(x)}</button>`).join(" ");
     IA.ultima = `<div class="adm ia-resp" style="margin-top:14px"><div class="adm-t"><b>Respuesta</b> <span class="meta">· ${esc(q)}</span></div>
-      <div style="margin-top:8px;line-height:1.6">${cuerpo}</div>
+      <div class="ia-cuerpo" style="margin-top:8px;line-height:1.6">${cuerpo}</div>
+      <div class="fila" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-ia-copiar>Copiar respuesta</button></div>
       <div id="ia-det"></div>
       <div class="meta" style="margin-top:10px">Generada por IA a partir del texto vigente de tus códigos, dictámenes DT/SII, tus notas y el índice de tus libros. Verifica siempre el artículo antes de citarlo.</div></div>
       <details style="margin-top:8px"><summary class="meta">Artículos revisados (${top.length}) y términos buscados</summary>
@@ -1367,12 +1399,19 @@ async function preguntarIA(q, alcance){
       ${doct.length ? `<div class="meta" style="margin:8px 0 4px">Doctrina revisada (${doct.length})</div><div style="margin-bottom:8px">${doct.map(enlaceDoct).join("<br>")}</div>` : ""}<div class="fila" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${chips}</div></details>`;
     res.innerHTML = IA.ultima;
   } catch (e){
-    res.innerHTML = `<div class="aviso" style="margin-top:12px">${esc(e.message || String(e))}${e.status === 401 ? ` <a href="#" id="ia-reclave">Cambiar clave</a>` : ""}</div>`;
+    const msg = e instanceof TypeError ? "No se pudo conectar con Claude. Revisa tu conexión a internet e inténtalo de nuevo." : (e.message || String(e));
+    res.innerHTML = `<div class="aviso" style="margin-top:12px">${esc(msg)}${e.status === 401 ? ` <a href="#" id="ia-reclave">Cambiar clave</a>` : ""}</div>`;
     if ($("#ia-reclave")) $("#ia-reclave").onclick = ev => { ev.preventDefault(); pantallaClaveIA(abrirIA); };
   } finally { boton.disabled = false; }
 }
 $("#btn-ia").addEventListener("click", abrirIA);
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-ia-copiar]")){
+    const el = document.querySelector("#ia-res .ia-cuerpo");
+    if (el){ const txt = el.innerText.replace(/📖 |⚖️ |📝 /g, "").trim() + "\n\n(Respuesta generada con IA a partir del texto vigente según la BCN; verificar antes de citar.)";
+      navigator.clipboard?.writeText(txt).then(() => toast("Respuesta copiada"), () => toast("No se pudo copiar")); }
+    return;
+  }
   const ad = e.target.closest("[data-ia-adm]");
   if (ad){ verAdmIA(ad.dataset.iaAdm); return; }
   if (e.target.closest("[data-cerrar-det]")){ $("#ia-det").innerHTML = ""; return; }
