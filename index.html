@@ -276,9 +276,19 @@ async function gh(ruta, opts={}){
   if (!r.ok) { const e = new Error(`GitHub ${r.status}`); e.status = r.status; throw e; }
   return opts.raw ? r.text() : r.json();
 }
+// Lee un JSON del repositorio con su sha. La API de contenidos no trae el contenido de archivos de más de 1 MB:
+// en ese caso se pide el blob (hasta 100 MB).
+async function leerConSha(ruta, opts = {}){
+  const j = await gh(ruta, opts);
+  if (!j) return null;
+  if (j.content && j.encoding !== "none") return {datos: JSON.parse(b64aTexto(j.content)), sha: j.sha};
+  const {usuario, repo, token} = S.cfg;
+  const r = await fetch(`https://api.github.com/repos/${usuario}/${repo}/git/blobs/${j.sha}`, {headers: {"Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json"}});
+  if (!r.ok){ const e = new Error(`GitHub ${r.status}`); e.status = r.status; throw e; }
+  return {datos: JSON.parse(b64aTexto((await r.json()).content)), sha: j.sha};
+}
 async function leerNotasRemotas(){
-  const j = await gh("notas/notas.json");
-  return {datos: JSON.parse(b64aTexto(j.content)), sha: j.sha};
+  return leerConSha("notas/notas.json");
 }
 
 /* ---------- Carga ---------- */
@@ -390,15 +400,23 @@ function render(){
   if (!d){ $("#vista").innerHTML = `<div class="vacio">Esta norma aún no se descarga. Se cargará en la próxima revisión automática.</div>`; return; }
   ({leer:renderLeer, notas:renderNotas, revisar:renderRevisar, cambios:renderCambios})[S.tab]();
 }
+// Búsqueda por número: "1545", "art. 4 bis", "183 AB", "183-ab", "152 quáter G", "1 transitorio"
+const SUF_BUSQ = "(?:bis|ter|qu[aá]r?ter|quinquies|sexies|septies|octies|novies|decies|transitori[oa]|[a-zñ]{1,2})";
+const RE_BUSQ_NUM = new RegExp(`^\\s*(?:art(?:[íi]culo)?s?\\.?\\s*)?(\\d+[a-zñ]{0,2}(?:\\s*[-\\s]\\s*${SUF_BUSQ})*)\\s*$`, "i");
+const claveNum = x => sinTil(x).replace(/^art(?:iculo)?s?\.?\s*/, "").replace(/[°º]/g, "").replace(/-/g, " ")
+  .replace(/(\d)([a-zñ])/g, "$1 $2").replace(/quarter/g, "quater").replace(/\s*\(.*\)\s*/g, " ").replace(/\s+/g, " ").trim();
 function coincide(a, q){
   if (!q) return true;
-  const num = q.match(/^\s*(?:art(?:[íi]culo)?\.?\s*)?(\d+[a-z]*(?:\s*bis)?)\s*$/i);
-  if (num) return new RegExp(`(^|\\s)${num[1].replace(/\s+/g,"\\s*")}(\\s|°|º|$)`, "i").test(a.nombre);
+  const num = q.match(RE_BUSQ_NUM);
+  if (num){
+    const k = claveNum(num[1]), e = claveNum(a.etiqueta || a.nombre);
+    return e === k || e.startsWith(k + " ");
+  }
   const t = a._n ||= sinTil(a.texto + " " + (a.titulo || ""));
   return t.includes(sinTil(q));
 }
 function sinTil(x){ return (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " "); }
-const esBusqNum = q => /^\s*(?:art(?:[íi]culo)?\.?\s*)?\d+[a-z]*(?:\s*bis)?\s*$/i.test(q || "");
+const esBusqNum = q => RE_BUSQ_NUM.test(q || "");
 function renderIndice(){
   const q = S.busqueda; let html = "", grupo = null, cuenta = 0;
   for (const a of arts()){
@@ -635,7 +653,7 @@ function palabrasCompletas(a, t){
 }
 function nombreNorma(id){ return S.normas.find(n => String(n.idNorma) === String(id))?.nombre || S.datos[id]?.norma?.nombre || ""; }
 function delNorma(nom){ return /^(ley|constitución)/i.test(nom) ? `de la ${nom}` : `del ${nom}`; }
-function articuloTexto(a){ return (a.etiqueta || a.nombre).replace(/^Art\.\s*/, "artículo "); }
+function articuloTexto(a){ return (a.etiqueta || a.nombre).replace(/^Art\.\s*/, "artículo ").replace(/^Disp\.\s*/, "disposición "); }
 function fechaCL(f){ const m = (f||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : f; }
 
 function armarCita(a, sel, formato){
@@ -733,8 +751,8 @@ const CAMPOS = {
 
 async function cargarFichas(){
   if (S.demo) return;
-  const j = await gh("notas/fichas.json", {permitir404:true});
-  if (j){ F.fichas = JSON.parse(b64aTexto(j.content)); F.sha = j.sha; }
+  const j = await leerConSha("notas/fichas.json", {permitir404:true});
+  if (j){ F.fichas = j.datos; F.sha = j.sha; }
 }
 function cargarBase(){
   if (S.demo) { F.conc = F.conc || {}; F.idx = F.idx || {}; F.cat = F.cat || {}; return Promise.resolve(); }
@@ -751,7 +769,7 @@ const cargandoDoct = {};
 function cargarDoctrina(n){
   if (S.demo){ F.doct[n] = F.doct[n] || {}; F.libros = F.libros || []; return Promise.resolve(); }
   return cargandoDoct[n] ||= (async () => {
-    if (!F.libros){ const j = await gh("data/doctrina/libros.json", {permitir404:true}); F.libros = j ? JSON.parse(b64aTexto(j.content)) : []; F.shaLibros = j?.sha || null; }
+    if (!F.libros){ const j = await leerConSha("data/doctrina/libros.json", {permitir404:true}); F.libros = j ? j.datos : []; F.shaLibros = j?.sha || null; }
     const t = await gh(`data/doctrina/indice-${n}.json`, {raw:true, permitir404:true});
     F.doct[n] = t ? JSON.parse(t) : {};
     if (String(S.norma) === String(n) && S.tab === "leer") document.querySelectorAll(".art[data-art]").forEach(el => rerenderArt(el.dataset.art));
@@ -984,8 +1002,8 @@ async function guardarFichas(){
         F.sha = r.content.sha; marcarGuardado("Guardado ✓"); break;
       } catch (e){
         if (e.status !== 409 && e.status !== 422) throw e;
-        const j = await gh("notas/fichas.json", {permitir404: true});
-        const remoto = j ? JSON.parse(b64aTexto(j.content)) : {fichas: []}; F.sha = j?.sha || null;
+        const j = await leerConSha("notas/fichas.json", {permitir404: true});
+        const remoto = j ? j.datos : {fichas: []}; F.sha = j?.sha || null;
         const loc = new Map(F.fichas.fichas.map(f => [f.id, f]));
         for (const rf of remoto.fichas){ if (F.borradas.has(rf.id)) continue; const lf = loc.get(rf.id); if (!lf || !lf._tocada) loc.set(rf.id, rf); }
         F.fichas.fichas = [...loc.values()];
