@@ -308,10 +308,13 @@ async function cargar(){
     await cargarFichas();
     gh("data/estado.json", {raw: true, permitir404: true}).then(t => { S.estado = t ? JSON.parse(t) : null; if (S.tab === "cambios") render(); }).catch(() => {});
   }
-  $("#sel-norma").innerHTML = S.normas.map(n => `<option value="${n.idNorma}">${esc(n.nombre)}</option>`).join("");
-  S.norma = S.normas[0]?.idNorma;
+  $("#sel-norma").innerHTML = opcionesNormas();
+  // la última norma consultada; la primera vez, el Código Civil
+  let ultima = null; try { ultima = localStorage.getItem("mc-norma"); } catch {}
+  const existe = id => id && S.normas.some(n => String(n.idNorma) === String(id));
+  S.norma = String(existe(ultima) ? ultima : existe("172986") ? "172986" : S.normas[0]?.idNorma);
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get("n") && S.datos[h.get("n")]) S.norma = h.get("n");
+  if (h.get("n") && (S.datos[h.get("n")] || existe(h.get("n")))) S.norma = h.get("n");
   if (h.get("a")) S.artFoco = h.get("a");
   $("#sel-norma").value = S.norma;
   if (!S.demo){
@@ -495,6 +498,14 @@ function renderRevisar(){
       ${a?`<button class="btn pri" data-visto="${n.id}">Listo, mantener</button>`:""}</div>`;
     return itemNota(n, extra);
   }).join("") : `<div class="vacio">✓ Nada pendiente. Cuando la BCN modifique un artículo donde tengas notas, aparecerán aquí (y te llegará un WhatsApp).</div>`;
+}
+// opciones del selector, agrupadas por materia si normas.json trae "grupo"
+function opcionesNormas(sel){
+  const op = n => `<option value="${n.idNorma}" ${sel != null && String(n.idNorma) === String(sel) ? "selected" : ""}>${esc(n.nombre)}</option>`;
+  if (!S.normas.some(n => n.grupo)) return S.normas.map(op).join("");
+  const grupos = [];
+  for (const n of S.normas){ const g = n.grupo || "Otras"; let x = grupos.find(y => y[0] === g); if (!x) grupos.push(x = [g, []]); x[1].push(n); }
+  return grupos.map(([g, ns]) => `<optgroup label="${esc(g)}">${ns.map(op).join("")}</optgroup>`).join("");
 }
 function estadoRevision(){
   const e = S.estado; if (!e) return "";
@@ -985,7 +996,7 @@ function borrarFicha(id){
 }
 async function abrirConcordar(a){
   $("#modal").innerHTML = `<h4>Concordar ${esc(etqArt(S.norma, a.idParte))} con…</h4>
-    <div class="form"><label>Norma</label><select id="cc-norma">${S.normas.map(n => `<option value="${n.idNorma}" ${String(n.idNorma) === String(S.norma) ? "selected" : ""}>${esc(n.nombre)}</option>`).join("")}</select>
+    <div class="form"><label>Norma</label><select id="cc-norma">${opcionesNormas(S.norma)}</select>
     <label>Artículo</label><input id="cc-art" placeholder="Ej.: 1546, 44 bis, 1 transitorio">
     <label>Nota (opcional)</label><input id="cc-nota" placeholder="Por qué se relacionan"></div>
     <div class="fila"><button class="btn" id="cc-cancelar">Cancelar</button><button class="btn pri" id="cc-ok">Guardar</button></div>`;
@@ -1151,7 +1162,7 @@ $("#buscar").addEventListener("keydown", e => {
 $("#b-next").onclick = () => irResultado(1);
 $("#b-prev").onclick = () => irResultado(-1);
 $("#b-cerrar").onclick = () => { $("#buscar").value = ""; buscar(""); };
-$("#sel-norma").addEventListener("change", async e => { S.norma = e.target.value; S.artFoco = null; cargarDoctrina(S.norma); const q = $("#buscar").value.trim(); await cargarNorma(S.norma); if (q) buscar(q); else { S.busqueda = ""; S.resultados = []; render(); navBusq(); } });
+$("#sel-norma").addEventListener("change", async e => { S.norma = e.target.value; try { localStorage.setItem("mc-norma", S.norma); } catch {} S.artFoco = null; cargarDoctrina(S.norma); const q = $("#buscar").value.trim(); await cargarNorma(S.norma); if (q) buscar(q); else { S.busqueda = ""; S.resultados = []; render(); navBusq(); } });
 $("#menu").addEventListener("click", () => $("#indice").classList.toggle("abierto"));
 document.addEventListener("click", e => { if (e.target.closest("[data-cerrar-indice]")) $("#indice").classList.remove("abierto"); });
 $("#salir-demo").addEventListener("click", e => { e.preventDefault(); localStorage.removeItem("mc-demo"); location.reload(); });
