@@ -137,6 +137,11 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .ia-sec{font-weight:700;color:var(--navy);margin-top:10px}
 .ia-li{padding-left:16px;position:relative;margin:3px 0}.ia-li::before{content:"•";position:absolute;left:4px;color:var(--azul-ccdo)}
 .ia-hist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.ia-hist .chip{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ver-lista{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ver-fila{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.ver-fila.act{background:#EAF5EC}.ver-fila.fut{background:#FFF4DF}.ver-fila .btn{min-height:32px;padding:4px 10px}
+.aviso.diferido{margin:6px 0;font-size:14px}
+.proy{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .fila-libro{flex-wrap:wrap}
 .fila-libro .btn{white-space:nowrap}
 .ir-pag{display:inline-flex;align-items:center;background:#FFF3D6;color:#7A4B00;border:1px solid #F2C46B;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:40px}
@@ -335,7 +340,62 @@ function cargarNorma(id){
     const c = await gh(`data/${id}/cambios.json`, {raw:true, permitir404:true});
     S.cambios[id] = c ? JSON.parse(c) : [];
     S.datos[id] = t ? JSON.parse(t) : null;
+    cargarMeta(id).then(() => { if (String(id) === String(S.norma)) render(); });
   })();
+}
+// versiones, texto diferido y proyectos que informa la BCN (data/<id>/meta.json)
+function cargarMeta(id){
+  if (S.meta?.[id] !== undefined) return Promise.resolve(S.meta[id]);
+  S.meta ||= {};
+  if (S.demo){ S.meta[id] = null; return Promise.resolve(null); }
+  return (S.cargandoMeta ||= {})[id] ||= gh(`data/${id}/meta.json`, {raw: true, permitir404: true})
+    .then(t => (S.meta[id] = t ? JSON.parse(t) : null)).catch(() => (S.meta[id] = null));
+}
+// número del artículo para buscarlo en los avisos de la BCN: "Art. 157 bis" -> /artículos? 157 bis/
+function reArticulo(a){
+  const m = (a.etiqueta || "").match(/^Art\.\s*(\d+(?:\s+(?:bis|ter|qu[aá]ter|quinquies|sexies|[A-ZÑ]{1,2}))*)/i);
+  if (!m) return null;
+  const num = m[1].replace(/\s+/g, "[\\s\\-]*");
+  return new RegExp(`art[íi]culos?\\s+(?:[\\d°º,\\sy]*\\s)?${num}(?![\\w°º])(?!\\s*[-–]?\\s*(?:bis|ter|qu[aá]r?ter|quinquies|sexies|septies|octies)\\b)`, "i");
+}
+function alertasArt(a){
+  const al = S.meta?.[S.norma]?.alertas || [], re = reArticulo(a);
+  return re ? al.filter(x => re.test(sinTil(x.mensaje).replace(/articulo/g, "artículo"))) : [];
+}
+function abrirVersiones(id){
+  const a = artPorId(id); if (!a) return;
+  const meta = S.meta?.[S.norma], idBcn = S.datos[S.norma]?.norma?.idNorma || S.norma;
+  const hoy = new Date().toISOString().slice(0, 10);
+  const vig = (meta?.vigencias || []).slice().sort((x, y) => y.desde.localeCompare(x.desde));
+  const url = d => `https://www.bcn.cl/leychile/navegar?idNorma=${idBcn}&idParte=${a.idParte}&idVersion=${d}`;
+  const hist = (S.cambios[S.norma] || []).flatMap(r => r.cambios.filter(c => c.idParte === a.idParte).map(c => ({...c, fecha: r.fecha})));
+  const fila = v => {
+    const futura = v.desde > hoy, actual = v.desde <= hoy && (!v.hasta || v.hasta >= hoy || v.hasta.startsWith("2222"));
+    return `<div class="ver-fila ${futura ? "fut" : ""} ${actual ? "act" : ""}"><span>${fechaCorta(v.desde)} → ${v.hasta && !v.hasta.startsWith("2222") ? fechaCorta(v.hasta) : futura ? "en adelante" : "hoy"}</span>
+      <span class="meta">${futura ? "⏳ versión futura (" + esc(v.tipo || "") + ")" : actual ? "✔ vigente" : esc(v.tipo || "")}</span>
+      <a class="btn" target="_blank" rel="noopener" href="${url(v.desde)}">Ver ↗</a></div>`;
+  };
+  $("#modal").innerHTML = `<h4>📅 Versiones · ${esc(a.etiqueta)}</h4>
+    <div class="meta">Este artículo, en su texto actual, rige desde el <b>${fechaCorta(a.fechaVersion || "")}</b> (última modificación según la BCN).</div>
+    <div class="form" style="margin-top:12px"><label>¿Cómo decía este artículo en una fecha? (fecha de los hechos, del contrato, del delito…)</label>
+      <div style="display:flex;gap:8px"><input type="date" id="ver-fecha" max="2100-12-31" style="flex:1"><button class="btn pri" id="ver-ir">Ver en la BCN ↗</button></div>
+      <div class="meta" id="ver-res" style="margin-top:6px"></div></div>
+    ${alertasArt(a).map(x => `<details class="aviso" style="margin-top:10px"><summary>⏳ ${esc(x.texto || "Texto diferido")}: modificación aprobada que aún no rige</summary><div style="margin-top:6px">${esc(x.mensaje)}</div></details>`).join("")}
+    ${hist.length ? `<h4 style="margin-top:14px">Cambios registrados por la app</h4>${hist.map(c => `<details><summary>${esc(c.fecha)} · ${esc(c.tipo)}</summary><div class="diff">${diffPalabras(c.antes || "", c.despues || "")}</div></details>`).join("")}` : ""}
+    <h4 style="margin-top:14px">Versiones de la norma${vig.length ? ` (${vig.length})` : ""}</h4>
+    ${vig.length ? `<div class="ver-lista">${vig.map(fila).join("")}</div><div class="meta" style="margin-top:6px">Cada versión corresponde a una modificación de la norma; el enlace abre este artículo tal como regía en esa versión.</div>`
+      : `<div class="meta">${meta === undefined ? "Cargando…" : "La lista de versiones se descargará en la próxima revisión automática."} Mientras, puedes elegir una fecha arriba.</div>`}
+    <div class="fila"><button class="btn" id="ver-cerrar">Cerrar</button></div>`;
+  $("#fondo").style.display = "flex";
+  $("#ver-cerrar").onclick = cerrarModal;
+  $("#ver-ir").onclick = () => {
+    const f = $("#ver-fecha").value; if (!f) return;
+    const v = vig.find(x => x.desde <= f && (!x.hasta || x.hasta >= f));
+    const d = v ? v.desde : f;
+    $("#ver-res").innerHTML = v ? `Versión vigente el ${fechaCorta(f)}: desde el ${fechaCorta(v.desde)}.` : "";
+    window.open(url(d), "_blank", "noopener");
+  };
+  if (meta === undefined) cargarMeta(S.norma).then(m => { if (m && $("#ver-cerrar")) abrirVersiones(id); });
 }
 
 /* ---------- Utilidades de datos ---------- */
@@ -448,6 +508,7 @@ function tarjetaArt(a){
   return `<article class="art ${a.derogado?"derogado":""} ${a.idParte===S.artFoco?"foco":""}" id="art-${a.idParte}" data-art="${a.idParte}">
     <h3>${esc(a.etiqueta||a.nombre)}${a.derogado?" <small>(derogado)</small>":""}</h3>
     <div class="ruta">${esc(rutaLegible(a.ruta))}${a.titulo?" · "+esc(a.titulo):""}</div>
+    ${alertasArt(a).length ? `<div class="aviso diferido">⏳ Este artículo tiene una modificación aprobada que aún no entra en vigencia. <a href="#" data-versiones="${a.idParte}">Ver</a></div>` : ""}
     <div class="texto" data-texto="${a.idParte}">${htmlTexto(a)}</div>
     ${a.margen?`<div class="margen">Referencias BCN: ${esc(a.margen)}</div>`:""}
     ${ns.length ? `<div class="notas">${notasHtml}</div>` : ""}
@@ -455,6 +516,7 @@ function tarjetaArt(a){
       <button class="btn" data-copiar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copiar<span class="lbl-largo">artículo</span></button>
       <button class="btn" data-citar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg>Citar<span class="lbl-largo">o copiar inciso</span></button>
       <button class="btn" data-nota-art="${a.idParte}">＋ Nota</button>
+      <button class="btn" data-versiones="${a.idParte}" title="Versiones y texto a una fecha">📅 Versiones</button>
       <a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idNorma=${S.datos[S.norma]?.norma?.idNorma || S.norma}&idParte=${a.idParte}">BCN ↗</a>
     </div>
     ${barraFuentes(a)}</article>`;
@@ -514,13 +576,24 @@ function estadoRevision(){
   return `<div class="meta" style="margin:0 0 10px">Última revisión automática en la BCN: <b>${esc(e.ultima_revision || "?")}</b>. Se revisa todos los días.</div>
     ${fallos.length ? `<div class="aviso" style="margin-bottom:12px">⚠ No se pudo revisar: ${fallos.map(([id, d]) => `${esc(nombre(id))} (${d} día${d > 1 ? "s" : ""})`).join(", ")}. Se muestran los últimos datos descargados; tus notas no se pierden.</div>` : ""}`;
 }
+function bcnNorma(){
+  const m = S.meta?.[S.norma]; if (!m) return "";
+  const hoy = new Date().toISOString().slice(0, 10);
+  const fut = (m.vigencias || []).filter(v => v.desde > hoy).sort((a, b) => a.desde.localeCompare(b.desde));
+  return `${(m.alertas || []).map(x => `<div class="aviso" style="margin-bottom:8px">⏳ <b>${esc(x.texto || "Aviso")}</b>: ${esc(x.mensaje)}</div>`).join("")}
+    ${fut.length ? `<div class="lista-item"><h4>Versiones futuras ya aprobadas</h4>${fut.map(v => `<div>Desde el <b>${fechaCorta(v.desde)}</b> · ${esc(v.tipo || "")}</div>`).join("")}<div class="meta">Usa 📅 Versiones en cada artículo para verlas.</div></div>` : ""}
+    ${(m.proyectos || []).length ? `<details class="lista-item"><summary><b>Proyectos de ley que la modifican (${m.proyectos.length})</b> <span class="meta">· según la BCN; incluye proyectos en cualquier etapa</span></summary>
+      <input type="search" id="filtro-proy" placeholder="Filtrar por palabra o número de boletín…" style="width:100%;margin:8px 0">
+      <div id="lista-proy">${m.proyectos.map(p => `<div class="proy" data-t="${esc(sinTil((p.b || "") + " " + (p.t || "")))}"><a target="_blank" rel="noopener" href="${esc(p.url || "#")}">Boletín ${esc(p.b)}</a> · ${esc(p.t)}</div>`).join("")}</div></details>` : ""}`;
+}
 function renderCambios(){
   const reg = S.cambios[S.norma] || [];
   const etiqueta = {modificado:"Modificado", nuevo:"Nuevo", derogado:"Derogado", eliminado:"Eliminado"};
-  $("#vista").innerHTML = estadoRevision() + (reg.length ? reg.map(r => `<div class="lista-item"><h4>Revisión ${esc(r.fecha)} — versión BCN ${esc(r.fechaVersion)} <small style="color:var(--muted)">(antes ${esc(r.fechaVersionAnterior||"?")})</small></h4>
+  $("#vista").innerHTML = estadoRevision() + bcnNorma() + (reg.length ? reg.map(r => `<div class="lista-item"><h4>Revisión ${esc(r.fecha)} — versión BCN ${esc(r.fechaVersion)} <small style="color:var(--muted)">(antes ${esc(r.fechaVersionAnterior||"?")})</small></h4>
      ${r.cambios.map(c => `<details style="margin:6px 0"><summary><b>${esc(c.nombre)}</b> · ${etiqueta[c.tipo]}</summary><div class="diff">${diffPalabras(c.antes||"", c.despues||"")}</div>
        ${c.tipo!=="eliminado"?`<a href="#n=${S.norma}&a=${c.idParte}" data-ir="${c.idParte}" data-norma="${S.norma}" class="btn" style="display:inline-block;margin-top:6px">Ir al artículo</a>`:""}</details>`).join("")}
    </div>`).join("") : `<div class="vacio">Sin cambios registrados desde que empezó el seguimiento.</div>`);
+  $("#filtro-proy")?.addEventListener("input", e => { const q = sinTil(e.target.value); document.querySelectorAll("#lista-proy .proy").forEach(d => d.style.display = !q || d.dataset.t.includes(q) ? "" : "none"); });
 }
 
 /* ---------- Guardado ---------- */
@@ -1423,6 +1496,8 @@ document.addEventListener("click", e => {
       navigator.clipboard?.writeText(txt).then(() => toast("Respuesta copiada"), () => toast("No se pudo copiar")); }
     return;
   }
+  const vv = e.target.closest("[data-versiones]");
+  if (vv){ e.preventDefault(); abrirVersiones(vv.dataset.versiones); return; }
   const ad = e.target.closest("[data-ia-adm]");
   if (ad){ verAdmIA(ad.dataset.iaAdm); return; }
   if (e.target.closest("[data-cerrar-det]")){ $("#ia-det").innerHTML = ""; return; }
