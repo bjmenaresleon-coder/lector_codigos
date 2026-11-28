@@ -707,7 +707,7 @@ blockquote{margin:12px 28px 0;padding:6px 0 6px 18px;border-left:4px solid #5381
 }
 
 /* ---------- Fuentes complementarias: concordancias, DT, SII, fallos, doctrina ---------- */
-const F = {conc:null, idx:null, cat:null, docs:{}, fichas:{version:1, fichas:[]}, sha:null, abierto:null, verMas:{}, expandido:{}, cargandoBase:null, guardando:false, pendiente:false, borradas:new Set()};
+const F = {doct:{}, libros:null, shaLibros:null, conc:null, idx:null, cat:null, docs:{}, fichas:{version:1, fichas:[]}, sha:null, abierto:null, verMas:{}, expandido:{}, cargandoBase:null, guardando:false, pendiente:false, borradas:new Set()};
 const TIPOS_F = {
   conc: {etq:"Concordancias", ico:"↔"},
   dt: {etq:"Dir. del Trabajo", corto:"DT", ico:"🏛"},
@@ -732,9 +732,21 @@ function cargarBase(){
     F.conc = c ? JSON.parse(c) : {}; F.idx = i ? JSON.parse(i) : {};
     const k = await gh("data/admin/catalogo.json", {raw:true, permitir404:true});
     F.cat = k ? JSON.parse(k) : {};
+    cargarDoctrina(S.norma);
     if (S.tab === "leer") document.querySelectorAll(".art[data-art]").forEach(el => rerenderArt(el.dataset.art));
   })().catch(e => { console.warn(e); F.conc = F.conc || {}; F.idx = F.idx || {}; F.cat = F.cat || {}; });
 }
+const cargandoDoct = {};
+function cargarDoctrina(n){
+  if (S.demo){ F.doct[n] = F.doct[n] || {}; F.libros = F.libros || []; return Promise.resolve(); }
+  return cargandoDoct[n] ||= (async () => {
+    if (!F.libros){ const j = await gh("data/doctrina/libros.json", {permitir404:true}); F.libros = j ? JSON.parse(b64aTexto(j.content)) : []; F.shaLibros = j?.sha || null; }
+    const t = await gh(`data/doctrina/indice-${n}.json`, {raw:true, permitir404:true});
+    F.doct[n] = t ? JSON.parse(t) : {};
+    if (String(S.norma) === String(n) && S.tab === "leer") document.querySelectorAll(".art[data-art]").forEach(el => rerenderArt(el.dataset.art));
+  })().catch(e => { console.warn(e); F.doct[n] = {}; F.libros = F.libros || []; });
+}
+const libroPorId = id => (F.libros || []).find(l => l.id === id);
 async function docCompleto(id){
   const meta = F.cat?.[id]; if (!meta) return null;
   const arch = `${meta[0]}-${meta[5]}`;
@@ -753,7 +765,7 @@ function conteos(a){
     dt: ids.filter(i => i.startsWith("dt:")).length,
     sii: ids.filter(i => i.startsWith("sii:")).length,
     fallo: fichasDe("fallo", S.norma, a.idParte).length,
-    doctrina: fichasDe("doctrina", S.norma, a.idParte).length,
+    doctrina: fichasDe("doctrina", S.norma, a.idParte).length + ((F.doct[S.norma] || {})[k] || []).length,
   };
 }
 function barraFuentes(a){
@@ -793,10 +805,69 @@ function panelFuente(a, tipo){
       (ids.length > tope ? `<div class="fila" style="justify-content:flex-start"><button class="btn" data-ver-mas="${k + tipo}" data-art-f="${a.idParte}">Ver los ${ids.length - tope} restantes</button></div>` : "");
   }
   // fallos y doctrina
+  let deLibros = "";
+  if (tipo === "doctrina"){
+    if (F.doct[S.norma] === undefined){ cargarDoctrina(S.norma); deLibros = `<div class="meta">Cargando tu biblioteca…</div>`; }
+    else {
+      const ent = (F.doct[S.norma][k] || []);
+      const tope = F.verMas[k + "lib"] ? ent.length : 8;
+      deLibros = ent.length ? `<div class="etq">En tus libros (${ent.length})</div>` + ent.slice(0, tope).map(e => itemLibro(e)).join("") +
+        (ent.length > tope ? `<div class="fila" style="justify-content:flex-start"><button class="btn" data-ver-mas="${k}lib" data-art-f="${a.idParte}">Ver los ${ent.length - tope} libros restantes</button></div>` : "") +
+        `<div class="meta" style="margin:4px 0 10px">Índice automático de tu biblioteca: libro, páginas y una frase de contexto. Verifica en el libro antes de citar.</div>`
+        : `<div class="meta" style="margin-bottom:8px">Ninguno de tus libros indexados cita este artículo.</div>`;
+    }
+  }
   const fs = fichasDe(tipo, S.norma, a.idParte);
-  return (fs.length ? fs.map(f => itemFicha(f)).join("") : `<div class="meta">${tipo === "fallo" ? "Aún no tienes fallos vinculados a este artículo." : "Aún no tienes doctrina vinculada a este artículo."}</div>`) +
+  return deLibros + (fs.length ? (tipo === "doctrina" ? `<div class="etq">Tus fichas</div>` : "") + fs.map(f => itemFicha(f)).join("") : (tipo === "fallo" ? `<div class="meta">Aún no tienes fallos vinculados a este artículo.</div>` : "")) +
     `<div class="fila" style="justify-content:flex-start"><button class="btn" data-nueva-ficha="${tipo}" data-art-f="${a.idParte}">＋ Agregar ${tipo === "fallo" ? "fallo" : "doctrina"}</button>
      ${tipo === "fallo" ? `<a class="btn" target="_blank" rel="noopener" href="https://juris.pjud.cl/" data-copiar-busqueda="${esc((a.etiqueta || "").replace("Art. ", "artículo ") + " " + (S.normas.find(n => String(n.idNorma) === String(S.norma))?.nombre || ""))}">Buscador del Poder Judicial ↗</a>` : ""}</div>`;
+}
+function paginasTexto(e){
+  const [, pdf, imp, , total] = e;
+  const pp = pdf.map((p, i) => imp[i] ? `${imp[i]}` : `${p}*`);
+  return `p. ${pp.slice(0, 6).join(", ")}${total > 6 ? ` (+${total - 6})` : ""}`;
+}
+function citaLibro(e){
+  const l = libroPorId(e[0]) || {};
+  const pag = e[2][0] || e[1][0];
+  return [l.autor ? l.autor.toUpperCase() : "", l.titulo, l.editorial, l.anio, pag ? `p. ${pag}` : ""].filter(Boolean).join(", ") + ".";
+}
+function itemLibro(e){
+  const l = libroPorId(e[0]) || {titulo: "Libro"};
+  return `<div class="adm">
+    <div class="adm-t"><b>📖 ${esc(l.autor ? l.autor + " — " : "")}${esc(l.titulo)}</b>${l.anio ? " (" + esc(l.anio) + ")" : ""}</div>
+    <div class="meta">${esc(paginasTexto(e))}${e[2].some(x => !x) ? " · *página del PDF" : ""}${l.escaneado ? " · texto reconocido de escaneo" : ""}</div>
+    <div class="adm-r" style="font-size:14px;color:var(--muted)">${esc(e[3])}</div>
+    <div class="fila" style="justify-content:flex-start;margin-top:6px">
+      <button class="btn" data-citar-libro="${esc(e[0])}" data-k="${esc(JSON.stringify([e[1][0], e[2][0]]))}">Copiar cita</button>
+      <button class="btn" data-editar-libro="${esc(e[0])}">Datos del libro</button></div>
+  </div>`;
+}
+function editarLibro(id){
+  const l = libroPorId(id); if (!l) return;
+  $("#modal").innerHTML = `<h4>Datos del libro</h4><div class="meta">Archivo: ${esc(l.archivo)} · ${l.paginas} páginas</div>
+    <div class="form"><label>Autor(es)</label><input id="lb-autor" value="${esc(l.autor || "")}" placeholder="Apellido Apellido, Nombre">
+    <label>Título</label><input id="lb-titulo" value="${esc(l.titulo || "")}">
+    <label>Editorial</label><input id="lb-editorial" value="${esc(l.editorial || "")}">
+    <label>Año</label><input id="lb-anio" value="${esc(l.anio || "")}"></div>
+    <div class="meta">Se usa en todas las citas de este libro.</div>
+    <div class="fila"><button class="btn" id="lb-cancelar">Cancelar</button><button class="btn pri" id="lb-ok">Guardar</button></div>`;
+  $("#fondo").style.display = "flex";
+  $("#lb-cancelar").onclick = cerrarModal;
+  $("#lb-ok").onclick = async () => {
+    l.autor = $("#lb-autor").value.trim(); l.titulo = $("#lb-titulo").value.trim() || l.titulo; l.editorial = $("#lb-editorial").value.trim(); l.anio = $("#lb-anio").value.trim();
+    cerrarModal(); if (F.abierto) rerenderArt(F.abierto.art);
+    if (S.demo) return;
+    marcarGuardado("Guardando…");
+    try {
+      for (let i = 0; i < 2; i++){
+        try {
+          const r = await gh("data/doctrina/libros.json", {method: "PUT", body: JSON.stringify({message: `Datos de libro: ${l.titulo}`, branch: S.cfg.rama, sha: F.shaLibros, content: textoAb64(JSON.stringify(F.libros, null, 1) + "\n")})});
+          F.shaLibros = r.content.sha; marcarGuardado("Guardado ✓"); break;
+        } catch (e){ if (e.status !== 409 && e.status !== 422) throw e; const j = await gh("data/doctrina/libros.json"); F.shaLibros = j.sha; }
+      }
+    } catch (e){ marcarGuardado("⚠ No se pudo guardar"); }
+  };
 }
 function fechaCorta(f){ return f ? `${f.slice(8,10)}-${f.slice(5,7)}-${f.slice(0,4)}` : ""; }
 function itemAdmin(id){
@@ -913,7 +984,7 @@ async function guardarFichas(){
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-copiar-busqueda]"); if (b) copiar(b.dataset.copiarBusqueda, "Términos copiados: pégalos en el buscador"); });
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-fuente],[data-expandir],[data-ver-mas],[data-citar-adm],[data-citar-ficha],[data-editar-ficha],[data-nueva-ficha],[data-concordar],[data-borrar-ficha]");
+  const t = e.target.closest("[data-citar-libro],[data-editar-libro],[data-fuente],[data-expandir],[data-ver-mas],[data-citar-adm],[data-citar-ficha],[data-editar-ficha],[data-nueva-ficha],[data-concordar],[data-borrar-ficha]");
   if (!t) return;
   e.preventDefault();
   if (t.dataset.fuente){
@@ -929,6 +1000,8 @@ document.addEventListener("click", async e => {
     return;
   }
   if (t.dataset.verMas){ F.verMas[t.dataset.verMas] = true; rerenderArt(t.dataset.artF); return; }
+  if (t.dataset.citarLibro){ const [p1, p2] = JSON.parse(t.dataset.k); copiar(citaLibro([t.dataset.citarLibro, [p1], [p2]]), "Cita copiada"); return; }
+  if (t.dataset.editarLibro){ editarLibro(t.dataset.editarLibro); return; }
   if (t.dataset.citarAdm){ copiar(citaAdmin(t.dataset.citarAdm), "Cita copiada"); return; }
   if (t.dataset.citarFicha){ copiar(citaFicha(F.fichas.fichas.find(f => f.id === t.dataset.citarFicha)), "Cita copiada"); return; }
   if (t.dataset.editarFicha){ const f = F.fichas.fichas.find(x => x.id === t.dataset.editarFicha); abrirFicha(f.tipo, artPorId(F.abierto.art), f); return; }
@@ -1035,7 +1108,7 @@ $("#buscar").addEventListener("keydown", e => {
 $("#b-next").onclick = () => irResultado(1);
 $("#b-prev").onclick = () => irResultado(-1);
 $("#b-cerrar").onclick = () => { $("#buscar").value = ""; buscar(""); };
-$("#sel-norma").addEventListener("change", async e => { S.norma = e.target.value; S.artFoco = null; const q = $("#buscar").value.trim(); await cargarNorma(S.norma); if (q) buscar(q); else { S.busqueda = ""; S.resultados = []; render(); navBusq(); } });
+$("#sel-norma").addEventListener("change", async e => { S.norma = e.target.value; S.artFoco = null; cargarDoctrina(S.norma); const q = $("#buscar").value.trim(); await cargarNorma(S.norma); if (q) buscar(q); else { S.busqueda = ""; S.resultados = []; render(); navBusq(); } });
 $("#menu").addEventListener("click", () => $("#indice").classList.toggle("abierto"));
 document.addEventListener("click", e => { if (e.target.closest("[data-cerrar-indice]")) $("#indice").classList.remove("abierto"); });
 $("#salir-demo").addEventListener("click", e => { e.preventDefault(); localStorage.removeItem("mc-demo"); location.reload(); });
