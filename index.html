@@ -132,6 +132,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .adm-t{color:var(--navy);font-size:14px}
 .adm-m{font-size:13px;color:var(--ink);margin-top:2px}
 .adm-r{font-family:var(--ley);font-size:15px;line-height:1.6;margin-top:6px;white-space:pre-wrap}
+.ref-doct{display:inline-block;background:#FFF3D6;color:#5A3800;border:1px solid #F2C46B;border-radius:8px;padding:2px 8px;margin:2px 0;text-decoration:none;font-size:.95em;line-height:1.4}
 .fila-libro{flex-wrap:wrap}
 .fila-libro .btn{white-space:nowrap}
 .ir-pag{display:inline-flex;align-items:center;background:#FFF3D6;color:#7A4B00;border:1px solid #F2C46B;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:40px}
@@ -1183,6 +1184,50 @@ function puntuar(a, terminos){
   for (const x of terminos) if (x && t.includes(x)) p += x.includes(" ") ? 3 : 1;
   return p;
 }
+function cargarTemas(){
+  if (IA.temas !== undefined) return;
+  if (S.demo){ IA.temas = {}; return; }
+  return IA.cargandoTemas ||= gh("data/doctrina/temas.json", {raw: true, permitir404: true})
+    .then(t => { IA.temas = t ? JSON.parse(t) : {}; }).catch(() => { IA.temas = {}; });
+}
+const etqLibro = l => `${l.autor ? l.autor + ", " : ""}${l.titulo}`;
+const etqPag = (pdf, imp) => imp ? `p. ${imp}` : `p. ${pdf} del PDF`;
+// Reúne doctrina para la IA: libros que comentan los artículos encontrados y capítulos cuyo título calza con la pregunta
+function doctrinaParaIA(top, terminos, ids){
+  const out = [], visto = new Set();
+  const agregar = (lid, pdf, imp, motivo) => {
+    const l = libroPorId(lid), k = lid + ":" + pdf;
+    if (!l || visto.has(k) || out.length >= 30) return;
+    visto.add(k);
+    out.push({id: "L" + (out.length + 1), l, pdf, imp, motivo, etiqueta: `${etqLibro(l)}, ${etqPag(pdf, imp)}`});
+  };
+  // 1) capítulos y títulos de los libros
+  const caps = [];
+  for (const [lid, lista] of Object.entries(IA.temas || {})){
+    for (const [pdf, imp, tit] of lista){
+      const t = sinTil(tit);
+      let p = 0;
+      for (const x of terminos) if (x.length > 3 && t.includes(x)) p += x.includes(" ") ? 3 : 1.5;
+      if (p >= 1.5) caps.push({lid, pdf, imp, tit, p});
+    }
+  }
+  caps.sort((a, b) => b.p - a.p);
+  const porLibro = {};
+  for (const c of caps){
+    if ((porLibro[c.lid] = (porLibro[c.lid] || 0) + 1) > 2) continue;
+    agregar(c.lid, c.pdf, c.imp, `capítulo «${c.tit}»`);
+    if (out.length >= 14) break;
+  }
+  // 2) libros que comentan los artículos más relevantes
+  for (const c of top.slice(0, 10)){
+    for (const e of (F.doct[c.n]?.[c.k] || []).slice(0, 2)) agregar(e[0], e[1][0], e[2][0], `comenta el ${etqArt(c.n, c.a.idParte)}: «${(e[3] || "").slice(0, 140)}»`);
+  }
+  return out;
+}
+function enlaceDoct(d){
+  const txt = `📖 ${esc(d.etiqueta)}`;
+  return d.l.apple ? `<a class="ref-doct" href="ibooks://assetid/${esc(d.l.apple)}" data-abrir-libro="${esc(etqPag(d.pdf, d.imp))}" title="Abrir en Libros">${txt}</a>` : `<span class="ref-doct">${txt}</span>`;
+}
 async function preguntarIA(q, alcance){
   if (!q) return;
   const res = $("#ia-res"), boton = $("#ia-ir");
@@ -1193,6 +1238,7 @@ async function preguntarIA(q, alcance){
     const lista = S.normas.filter(n => ids.includes(String(n.idNorma))).map(n => `${n.idNorma} = ${n.nombre}`).join("\n");
     estado("Interpretando la pregunta…");
     const cargas = Promise.all(ids.map(id => cargarNorma(id)));
+    const cargaDoct = Promise.all(ids.map(id => cargarDoctrina(id))).then(cargarTemas);
     const t1 = await llamarClaude(
       "Eres un abogado chileno experto que ayuda a buscar en códigos y leyes chilenas vigentes. Devuelve SOLO un objeto JSON, sin texto adicional.",
       `Pregunta: ${q}\n\nNormas disponibles (idNorma = nombre):\n${lista}\n\nDevuelve JSON con esta forma:\n{"terminos": [8 a 15 palabras o frases cortas, en minúsculas y sin tildes, tal como aparecerían en el texto legal: sinónimos, términos técnicos y raíces útiles], "articulos": [{"idNorma": "...", "numero": "1545"} … hasta 12 artículos que probablemente respondan, solo de las normas disponibles]}`, 700);
@@ -1216,21 +1262,28 @@ async function preguntarIA(q, alcance){
     }
     cand.sort((x, y) => y.p - x.p);
     const top = cand.slice(0, 24);
-    if (!top.length){ res.innerHTML = `<div class="aviso" style="margin-top:12px">No encontré artículos relacionados. Prueba con otras palabras o busca en todos tus códigos.</div>`; return; }
+    await cargaDoct;
+    const VACIAS = new Set(["puede","pueden","quien","quienes","cuando","donde","sobre","entre","hacer","tiene","tienen","debe","deben","segun","cual","cuales","porque","desde","hasta","esta","este","estos","estas","otro","otra","todo","todos"]);
+    const termIA = [...new Set((plan.terminos || []).map(sinTil).filter(x => x.length > 3 && !VACIAS.has(x)))];
+    const doct = doctrinaParaIA(top, termIA.length ? termIA : terminos.filter(x => !VACIAS.has(x)), ids);
+    if (!top.length && !doct.length){ res.innerHTML = `<div class="aviso" style="margin-top:12px">No encontré artículos relacionados. Prueba con otras palabras o busca en todos tus códigos.</div>`; return; }
     estado(`Leyendo ${top.length} artículos y redactando la respuesta…`);
-    const contexto = top.map(c => `[[${c.k}]] ${etqArt(c.n, c.a.idParte)}\n${c.a.texto.slice(0, 1800)}`).join("\n\n---\n\n");
+    const contexto = top.map(c => `[[${c.k}]] ${etqArt(c.n, c.a.idParte)}\n${c.a.texto.slice(0, 1800)}`).join("\n\n---\n\n")
+      + (doct.length ? "\n\n=== Doctrina disponible en la biblioteca de la usuaria (solo libro, página y referencia breve) ===\n" + doct.map(d => `[[${d.id}]] ${d.etiqueta} — ${d.motivo}`).join("\n") : "");
     const t2 = await llamarClaude(
-      "Eres un asistente jurídico chileno. Responde en español, claro y breve (máximo 250 palabras), usando ÚNICAMENTE los artículos entregados, que son el texto vigente según la BCN. Cita cada artículo que uses escribiendo su identificador exacto entre dobles corchetes, por ejemplo [[172986:1234]]. No inventes artículos, leyes ni jurisprudencia. Si los artículos entregados no bastan para responder, dilo y sugiere qué buscar. Al final, en una línea que empiece con 'Más relevantes:', lista los 3 a 6 identificadores más útiles.",
-      `Pregunta: ${q}\n\nArtículos:\n\n${contexto}`, 1200);
-    const validos = new Map(top.map(c => [c.k, c]));
-    const enlazar = h => h.replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, n, p) => validos.has(n + ":" + p) ? enlaceArt(n, p) : "");
+      "Eres un asistente jurídico chileno. Responde en español, claro y breve (máximo 250 palabras), usando ÚNICAMENTE los artículos entregados, que son el texto vigente según la BCN. Cita cada artículo que uses escribiendo su identificador exacto entre dobles corchetes, por ejemplo [[172986:1234]]. No inventes artículos, leyes, libros ni jurisprudencia. Si los artículos entregados no bastan para responder, dilo y sugiere qué buscar. Después, en una línea que empiece con 'Más relevantes:', lista los 3 a 6 identificadores de artículos más útiles. Si se entrega doctrina, termina con una sección que empiece con 'Doctrina sugerida:' con 2 a 6 referencias de esa lista (cada una con su identificador [[L…]] y media línea de por qué sirve), ordenadas por utilidad; omite las que no tengan relación con la pregunta.",
+      `Pregunta: ${q}\n\nArtículos:\n\n${contexto}`, 1600);
+    const validos = new Map(top.map(c => [c.k, c])), dPorId = new Map(doct.map(d => [d.id, d]));
+    const enlazar = h => h.replace(/\[\[(L\d+)\]\]/g, (m, id) => dPorId.has(id) ? enlaceDoct(dPorId.get(id)) : "")
+      .replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, n, p) => validos.has(n + ":" + p) ? enlaceArt(n, p) : "");
     const cuerpo = enlazar(esc(t2).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")).replace(/\n/g, "<br>");
     const chips = terminos.slice(0, 12).map(x => `<button class="btn" data-ia-termino="${esc(x)}" style="min-height:32px;padding:4px 10px;font-size:13px">${esc(x)}</button>`).join(" ");
-    IA.ultima = `<div class="adm" style="margin-top:14px"><div class="adm-t"><b>Respuesta</b> <span class="meta">· ${esc(q)}</span></div>
+    IA.ultima = `<div class="adm ia-resp" style="margin-top:14px"><div class="adm-t"><b>Respuesta</b> <span class="meta">· ${esc(q)}</span></div>
       <div style="margin-top:8px;line-height:1.6">${cuerpo}</div>
-      <div class="meta" style="margin-top:10px">Generada por IA a partir del texto vigente de tus códigos. Verifica siempre el artículo antes de citarlo.</div></div>
+      <div class="meta" style="margin-top:10px">Generada por IA a partir del texto vigente de tus códigos y del índice de tus libros. Verifica siempre el artículo antes de citarlo.</div></div>
       <details style="margin-top:8px"><summary class="meta">Artículos revisados (${top.length}) y términos buscados</summary>
-      <div style="margin:8px 0">${top.map(c => enlaceArt(c.n, c.a.idParte)).join(" · ")}</div><div class="fila" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${chips}</div></details>`;
+      <div style="margin:8px 0">${top.map(c => enlaceArt(c.n, c.a.idParte)).join(" · ")}</div>
+      ${doct.length ? `<div class="meta" style="margin:8px 0 4px">Doctrina revisada (${doct.length})</div><div style="margin-bottom:8px">${doct.map(enlaceDoct).join("<br>")}</div>` : ""}<div class="fila" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${chips}</div></details>`;
     res.innerHTML = IA.ultima;
   } catch (e){
     res.innerHTML = `<div class="aviso" style="margin-top:12px">${esc(e.message || String(e))}${e.status === 401 ? ` <a href="#" id="ia-reclave">Cambiar clave</a>` : ""}</div>`;
