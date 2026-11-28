@@ -134,6 +134,13 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .form label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 3px}
 .form input,.form select,.form textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}
 .form textarea{min-height:80px}
+#nav-busq{display:flex;align-items:center;gap:6px;flex:1 1 100%;order:10;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px}
+#nav-busq[hidden]{display:none}
+#nav-busq button{border:0;background:#fff;color:var(--navy);border-radius:8px;min-width:44px;height:38px;font-size:22px;font-weight:700;line-height:1}
+#nav-busq button:disabled{opacity:.45}
+#nav-busq #b-cerrar{margin-left:auto;font-size:16px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
+#b-pos{color:#fff;font-weight:600;min-width:96px;text-align:center}
+.hl-busq{background:#FFB547;border-radius:3px;box-shadow:0 0 0 1px #E08A00}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:80;display:none;box-shadow:0 8px 24px rgba(20,16,50,.3)}
 
 .lista-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 auto 12px;max-width:860px}
@@ -201,6 +208,12 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
   </div>
   <select id="sel-norma" aria-label="Norma"></select>
   <input type="search" id="buscar" placeholder="Buscar artículo (ej. 1545) o texto…" enterkeyhint="search">
+  <div id="nav-busq" hidden>
+    <button id="b-prev" aria-label="Resultado anterior">‹</button>
+    <span id="b-pos"></span>
+    <button id="b-next" aria-label="Resultado siguiente">›</button>
+    <button id="b-cerrar" aria-label="Cerrar búsqueda">✕</button>
+  </div>
   <nav class="tabs">
     <button data-tab="leer" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg><span>Leer</span></button>
     <button data-tab="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Mis notas</span></button>
@@ -370,8 +383,11 @@ function coincide(a, q){
   if (!q) return true;
   const num = q.match(/^\s*(?:art(?:[íi]culo)?\.?\s*)?(\d+[a-z]*(?:\s*bis)?)\s*$/i);
   if (num) return new RegExp(`(^|\\s)${num[1].replace(/\s+/g,"\\s*")}(\\s|°|º|$)`, "i").test(a.nombre);
-  return a.texto.toLowerCase().includes(q.toLowerCase()) || (a.titulo||"").toLowerCase().includes(q.toLowerCase());
+  const t = a._n ||= sinTil(a.texto + " " + (a.titulo || ""));
+  return t.includes(sinTil(q));
 }
+function sinTil(x){ return (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " "); }
+const esBusqNum = q => /^\s*(?:art(?:[íi]culo)?\.?\s*)?\d+[a-z]*(?:\s*bis)?\s*$/i.test(q || "");
 function renderIndice(){
   const q = S.busqueda; let html = "", grupo = null, cuenta = 0;
   for (const a of arts()){
@@ -415,6 +431,7 @@ function renderLeer(){
   $("#vista").innerHTML = (desde>0?`<div style="text-align:center;margin-bottom:12px"><button class="btn" data-mover="${lista[Math.max(0,desde-25)].idParte}">↑ Artículos anteriores</button></div>`:"")
     + tramo.map(tarjetaArt).join("")
     + (desde+25<lista.length?`<div style="text-align:center"><button class="btn" data-mover="${lista[desde+25].idParte}">Artículos siguientes ↓</button></div>`:"");
+  resaltarBusqueda();
   if (S.artFoco) document.getElementById("art-"+S.artFoco)?.scrollIntoView({block:"start"});
 }
 function itemNota(n, extra=""){
@@ -825,7 +842,7 @@ function itemFicha(f){
 }
 function rerenderArt(idParte){
   const el = document.getElementById("art-" + idParte), a = artPorId(idParte);
-  if (el && a){ el.outerHTML = tarjetaArt(a); }
+  if (el && a){ el.outerHTML = tarjetaArt(a); resaltarBusqueda(); }
 }
 
 /* Formularios de fichas */
@@ -941,7 +958,7 @@ $("#fondo").addEventListener("click", e => { if (e.target.id === "fondo") cerrar
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-copiar-art],[data-citar-art],[data-nota],[data-editar],[data-nota-art],[data-borrar],[data-visto],[data-revisar],[data-ir],[data-art],[data-mover],[data-tab]");
   if (!t) return;
-  if (t.dataset.tab){ S.tab = t.dataset.tab; render(); return; }
+  if (t.dataset.tab){ S.tab = t.dataset.tab; render(); navBusq(); return; }
   if (t.dataset.copiarArt){ const a = artPorId(t.dataset.copiarArt); copiar(armarCita(a, {tipo:"art"}, "ficha"), "Artículo copiado con su referencia"); return; }
   if (t.dataset.citarArt){ abrirCita(artPorId(t.dataset.citarArt)); return; }
   if (t.dataset.nota && t.tagName === "MARK"){ if (!window.getSelection().isCollapsed) return; abrirModal(buscarNota(t.dataset.nota), false); return; }
@@ -962,11 +979,63 @@ document.addEventListener("click", e => {
     $("#indice").classList.remove("abierto"); render();
   }
 });
-let tBusq; $("#buscar").addEventListener("input", e => { clearTimeout(tBusq); tBusq = setTimeout(() => {
-  S.busqueda = e.target.value.trim(); render();
-  if (S.tab === "leer" && S.busqueda){ const p = arts().find(a => coincide(a, S.busqueda)); if (p){ S.artFoco = p.idParte; renderLeer(); renderIndice(); } }
-}, 200); });
-$("#sel-norma").addEventListener("change", e => { S.norma = e.target.value; S.artFoco = null; S.busqueda = ""; $("#buscar").value = ""; render(); });
+S.resultados = []; S.ri = 0;
+function buscar(q){
+  S.busqueda = q;
+  S.resultados = q && (esBusqNum(q) || q.length >= 2) ? arts().filter(a => coincide(a, q)).map(a => a.idParte) : [];
+  S.ri = 0;
+  if (S.tab !== "leer" && S.tab !== "notas") S.tab = "leer";
+  if (S.tab === "leer" && S.resultados.length) S.artFoco = S.resultados[0];
+  render(); navBusq();
+}
+function irResultado(paso){
+  if (!S.resultados.length) return;
+  S.ri = (S.ri + paso + S.resultados.length) % S.resultados.length;
+  S.artFoco = S.resultados[S.ri]; S.tab = "leer";
+  history.replaceState(null, "", `#n=${S.norma}&a=${S.artFoco}`);
+  renderLeer(); renderIndice(); navBusq();
+}
+function navBusq(){
+  const n = S.resultados.length, ver = !!S.busqueda && S.tab === "leer";
+  $("#nav-busq").hidden = !ver;
+  if (!ver) return;
+  $("#b-pos").textContent = n ? `${S.ri + 1} de ${n}` : "Sin resultados";
+  $("#b-prev").disabled = $("#b-next").disabled = n < 2;
+}
+function resaltarBusqueda(){
+  const q = S.busqueda;
+  if (!q || esBusqNum(q) || q.length < 2) return;
+  const objetivo = sinTil(q);
+  document.querySelectorAll("#vista .art .texto").forEach(cont => {
+    const nodos = []; const w = document.createTreeWalker(cont, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) nodos.push(w.currentNode);
+    for (const nodo of nodos){
+      const txt = nodo.nodeValue;
+      // versión sin tildes de igual largo, carácter por carácter, para ubicar y marcar
+      const plano = Array.from(txt, c => (c.normalize("NFD").replace(/[\u0300-\u036f]/g, "") || c)[0].toLowerCase().replace(/\s/, " ")).join("");
+      if (plano.length !== txt.length || !plano.includes(objetivo)) continue;
+      const frag = document.createDocumentFragment(); let i = 0, j;
+      while ((j = plano.indexOf(objetivo, i)) !== -1){
+        frag.append(txt.slice(i, j));
+        const sp = document.createElement("span"); sp.className = "hl-busq"; sp.textContent = txt.slice(j, j + objetivo.length); frag.append(sp);
+        i = j + objetivo.length;
+      }
+      frag.append(txt.slice(i)); nodo.replaceWith(frag);
+    }
+  });
+}
+let tBusq; $("#buscar").addEventListener("input", e => { clearTimeout(tBusq); tBusq = setTimeout(() => buscar(e.target.value.trim()), 350); });
+$("#buscar").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault(); clearTimeout(tBusq);
+  const q = e.target.value.trim();
+  if (q !== S.busqueda) buscar(q); else irResultado(e.shiftKey ? -1 : 1);
+  if (matchMedia("(pointer:coarse)").matches) e.target.blur();
+});
+$("#b-next").onclick = () => irResultado(1);
+$("#b-prev").onclick = () => irResultado(-1);
+$("#b-cerrar").onclick = () => { $("#buscar").value = ""; buscar(""); };
+$("#sel-norma").addEventListener("change", async e => { S.norma = e.target.value; S.artFoco = null; const q = $("#buscar").value.trim(); await cargarNorma(S.norma); if (q) buscar(q); else { S.busqueda = ""; S.resultados = []; render(); navBusq(); } });
 $("#menu").addEventListener("click", () => $("#indice").classList.toggle("abierto"));
 document.addEventListener("click", e => { if (e.target.closest("[data-cerrar-indice]")) $("#indice").classList.remove("abierto"); });
 $("#salir-demo").addEventListener("click", e => { e.preventDefault(); localStorage.removeItem("mc-demo"); location.reload(); });
