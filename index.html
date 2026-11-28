@@ -149,6 +149,17 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .carp-nota{width:100%;min-height:54px;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px;background:#FFFDF6}
 .lista-carp{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:40vh;overflow:auto}
 .op-carp{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.est-btn{font-size:14px;padding:0 4px;opacity:.75}.est-btn:hover{opacity:1}
+.est-ind{width:100%;margin:0 0 10px;justify-content:center}
+.est-p{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.est-enun{margin-bottom:8px;line-height:1.5}
+.est-alt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;margin:6px 0;font:inherit;font-size:15px;cursor:pointer}
+.est-alt.bien{background:#EAF5EC;border-color:#5BA36A}.est-alt.mal{background:#FBE9EC;border-color:#D06A7E}
+.est-exp{margin-top:8px;font-size:14px;color:var(--ink);background:var(--accent-soft);border-radius:8px;padding:8px 10px}
+.est-puntaje{margin-top:8px;font-weight:700;color:var(--navy)}
+.est-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;background:#fff}
+.est-frente{font-size:18px;font-weight:600;margin:10px 0;line-height:1.45}
+.est-reverso{font-family:var(--ley);font-size:16px;line-height:1.55;margin:8px 0;padding-top:8px;border-top:1px dashed var(--line)}
 .fila-libro{flex-wrap:wrap}
 .fila-libro .btn{white-space:nowrap}
 .ir-pag{display:inline-flex;align-items:center;background:#FFF3D6;color:#7A4B00;border:1px solid #F2C46B;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:40px}
@@ -371,6 +382,15 @@ function alertasArt(a){
   const al = S.meta?.[S.norma]?.alertas || [], re = reArticulo(a);
   return re ? al.filter(x => re.test(sinTil(x.mensaje).replace(/articulo/g, "artículo"))) : [];
 }
+// leyes que modificaron el artículo, según sus referencias BCN ("Ley 21561 Art. 1 N° 1", "L. 18.620")
+function leyesModificatorias(a){
+  const out = [];
+  for (const m of String(a.margen || "").matchAll(/\b(?:ley|l\.)\s*(?:n[°º]\s*)?(\d{1,2}\.?\d{3})\b/gi)){
+    const n = m[1].replace(".", ""); if (!out.includes(n)) out.push(n);
+  }
+  return out;
+}
+const fmtLey = n => n.length > 3 ? n.slice(0, -3) + "." + n.slice(-3) : n;
 function abrirVersiones(id){
   const a = artPorId(id); if (!a) return;
   const meta = S.meta?.[S.norma], idBcn = S.datos[S.norma]?.norma?.idNorma || S.norma;
@@ -390,6 +410,9 @@ function abrirVersiones(id){
       <div style="display:flex;gap:8px"><input type="date" id="ver-fecha" max="2100-12-31" style="flex:1"><button class="btn pri" id="ver-ir">Ver en la BCN ↗</button></div>
       <div class="meta" id="ver-res" style="margin-top:6px"></div></div>
     ${alertasArt(a).map(x => `<details class="aviso" style="margin-top:10px"><summary>⏳ ${esc(x.texto || "Texto diferido")}: modificación aprobada que aún no rige</summary><div style="margin-top:6px">${esc(x.mensaje)}</div></details>`).join("")}
+    ${leyesModificatorias(a).length ? `<h4 style="margin-top:14px">Leyes que modificaron este artículo</h4>
+      <div class="meta">Abre cada ley en la BCN; desde ahí está su <b>historia de la ley</b> (mensaje, informes y discusión), útil para la interpretación histórica (art. 19 del Código Civil).</div>
+      <div class="fila" style="justify-content:flex-start;flex-wrap:wrap">${leyesModificatorias(a).map(n => `<a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idLey=${n}">Ley ${fmtLey(n)} ↗</a>`).join("")}</div>` : ""}
     ${hist.length ? `<h4 style="margin-top:14px">Cambios registrados por la app</h4>${hist.map(c => `<details><summary>${esc(c.fecha)} · ${esc(c.tipo)}</summary><div class="diff">${diffPalabras(c.antes || "", c.despues || "")}</div></details>`).join("")}` : ""}
     <h4 style="margin-top:14px">Versiones de la norma${vig.length ? ` (${vig.length})` : ""}</h4>
     ${vig.length ? `<div class="ver-lista">${vig.map(fila).join("")}</div><div class="meta" style="margin-top:6px">Cada versión corresponde a una modificación de la norma; el enlace abre este artículo tal como regía en esa versión.</div>`
@@ -500,11 +523,14 @@ function renderIndice(){
     if (!coincide(a, q)) continue;
     if (++cuenta > 400 && q) break;
     const g = rutaLegible(a.ruta);
-    if (g !== grupo){ html += `<div class="grupo">${esc(g || "—")}</div>`; grupo = g; }
+    if (g !== grupo){ html += `<div class="grupo">${esc(g || "—")} <button class="lnk est-btn" data-estudiar-ruta="${esc(g)}" title="Estudiar este título o párrafo">🎓</button></div>`; grupo = g; }
     const ns = notasDe(a.idParte), rev = ns.some(n => n.estado === "revisar");
     html += `<a href="#n=${S.norma}&a=${a.idParte}" data-art="${a.idParte}" class="${a.idParte===S.artFoco?"on":""} ${a.derogado?"derog":""}">${esc(a.etiqueta||a.nombre)}${ns.length?`<span class="pin ${rev?"rev":""}">${rev?"⚠ ":""}✎${ns.length}</span>`:""}</a>`;
   }
-  $("#indice").innerHTML = `<button class="btn cerrar-indice" data-cerrar-indice>✕ Cerrar índice</button>` + (html || `<div class="vacio">Sin resultados</div>`);
+  const pend = typeof tarjetasPendientes === "function" ? tarjetasPendientes().length : 0;
+  $("#indice").innerHTML = `<button class="btn cerrar-indice" data-cerrar-indice>✕ Cerrar índice</button>`
+    + `<button class="btn est-ind" data-estudio>🎓 Estudiar${pend ? ` · ${pend} tarjeta${pend === 1 ? "" : "s"} para hoy` : ""}</button>`
+    + (html || `<div class="vacio">Sin resultados</div>`);
 }
 function tarjetaArt(a){
   const ns = notasDe(a.idParte);
@@ -588,11 +614,15 @@ function estadoRevision(){
     ${fallos.length ? `<div class="aviso" style="margin-bottom:12px">⚠ No se pudo revisar: ${fallos.map(([id, d]) => `${esc(nombre(id))} (${d} día${d > 1 ? "s" : ""})`).join(", ")}. Se muestran los últimos datos descargados; tus notas no se pierden.</div>` : ""}`;
 }
 function bcnNorma(){
-  const m = S.meta?.[S.norma]; if (!m) return "";
+  const nom = nombreNorma(S.norma), nLey = (nom.match(/^Ley\s+(\d{1,2}\.?\d{3})/i) || [])[1];
+  const hist = nLey ? `<div class="lista-item"><h4>Historia de la ley</h4><div class="meta">El mensaje, los informes de comisión y la discusión en sala de la ${esc(nom.split(",")[0])} están en su página de la BCN.</div>
+    <div class="fila" style="justify-content:flex-start"><a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idLey=${nLey.replace(".", "")}">Abrir en la BCN ↗</a></div></div>` : "";
+  const m = S.meta?.[S.norma]; if (!m) return hist;
   const hoy = new Date().toISOString().slice(0, 10);
   const fut = (m.vigencias || []).filter(v => v.desde > hoy).sort((a, b) => a.desde.localeCompare(b.desde));
   return `${(m.alertas || []).map(x => `<div class="aviso" style="margin-bottom:8px">⏳ <b>${esc(x.texto || "Aviso")}</b>: ${esc(x.mensaje)}</div>`).join("")}
     ${fut.length ? `<div class="lista-item"><h4>Versiones futuras ya aprobadas</h4>${fut.map(v => `<div>Desde el <b>${fechaCorta(v.desde)}</b> · ${esc(v.tipo || "")}</div>`).join("")}<div class="meta">Usa 📅 Versiones en cada artículo para verlas.</div></div>` : ""}
+    ${hist}
     ${(m.proyectos || []).length ? `<details class="lista-item"><summary><b>Proyectos de ley que la modifican (${m.proyectos.length})</b> <span class="meta">· según la BCN; incluye proyectos en cualquier etapa</span></summary>
       <input type="search" id="filtro-proy" placeholder="Filtrar por palabra o número de boletín…" style="width:100%;margin:8px 0">
       <div id="lista-proy">${m.proyectos.map(p => `<div class="proy" data-t="${esc(sinTil((p.b || "") + " " + (p.t || "")))}"><a target="_blank" rel="noopener" href="${esc(p.url || "#")}">Boletín ${esc(p.b)}</a> · ${esc(p.t)}</div>`).join("")}</div></details>` : ""}`;
@@ -1637,6 +1667,7 @@ async function renderCarpetas(){
         <button class="btn pri" data-carp-word>⬇ Exportar a Word</button>
         <button class="btn" data-carp-ia>✨ Redactar fundamentos con IA</button>
         <button class="btn" data-carp-texto>＋ Texto propio</button>
+        <button class="btn" data-estudiar-carpeta="${c.id}">🎓 Estudiar</button>
         <button class="btn peligro" data-carp-borrar>Eliminar carpeta</button></div><div id="ia-det"></div></div>
     ${c.borrador ? `<div class="lista-item"><h4>✨ Borrador de fundamentos (IA) <span class="meta">· ${esc(c.borrador.fecha || "")}</span></h4>
       <div class="ia-cuerpo" style="line-height:1.6">${formatoIA(c.borrador.texto, h => h)}</div>
@@ -1846,6 +1877,129 @@ document.addEventListener("input", e => {
   const c = C.datos?.carpetas.find(x => x.id === C.abierta), it = c?.items.find(i => i.id === t.dataset.carpNota);
   if (it){ it.nota = t.value; tocarCarpeta(c); guardarCarpetasLuego(); }
 });
+
+/* ---------- Modo estudio (IA) ---------- */
+// Preguntas de alternativas, tarjetas con repaso espaciado y casos prácticos, generados SOLO desde el texto vigente.
+const EST = {datos: null};
+function datosEstudio(){
+  if (EST.datos) return EST.datos;
+  try { EST.datos = JSON.parse(localStorage.getItem("mc-estudio") || "null"); } catch {}
+  return EST.datos ||= {tarjetas: []};
+}
+function guardarEstudio(){ try { localStorage.setItem("mc-estudio", JSON.stringify(EST.datos)); } catch {} }
+const CAJAS = [0, 1, 3, 7, 16, 35];  // días hasta el próximo repaso según la caja (sistema Leitner)
+const hoyISO = () => new Date().toISOString().slice(0, 10);
+const sumarDias = d => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+const tarjetasPendientes = () => datosEstudio().tarjetas.filter(t => (t.proxima || "") <= hoyISO());
+
+function abrirEstudio(origen){
+  // origen: {titulo, arts: [{n, p}]}
+  const pend = tarjetasPendientes().length;
+  $("#modal").innerHTML = `<h4>🎓 Estudiar</h4>
+    ${origen ? `<div class="meta">${esc(origen.titulo)} · ${origen.arts.length} artículo${origen.arts.length === 1 ? "" : "s"}</div>
+    <div class="form"><label>¿Qué quieres practicar?</label>
+      <div class="chips" id="est-tipo"><button class="chip on" data-t="quiz">Preguntas de alternativas</button><button class="chip" data-t="tarjetas">Tarjetas de memoria</button><button class="chip" data-t="caso">Caso práctico con pauta</button></div>
+      <label>Nivel</label><select id="est-nivel"><option value="examen de grado">Examen de grado</option><option value="curso de pregrado">Curso de pregrado</option><option value="práctica profesional">Práctica profesional (litigación)</option></select>
+      <label>Cantidad</label><select id="est-n"><option>5</option><option selected>8</option><option>12</option></select></div>
+    <div class="fila"><button class="btn" id="est-cerrar">Cerrar</button><button class="btn pri" id="est-ir">Generar</button></div>` : `<div class="meta">Para generar preguntas, toca 🎓 junto a un título o párrafo del índice, o «Estudiar esta carpeta» en una carpeta.</div>`}
+    ${pend ? `<div class="fila" style="justify-content:flex-start;margin-top:10px"><button class="btn" id="est-repasar">🔁 Repasar tarjetas pendientes (${pend})</button></div>` : datosEstudio().tarjetas.length ? `<div class="meta" style="margin-top:10px">Tienes ${datosEstudio().tarjetas.length} tarjetas guardadas; ninguna pendiente hoy.</div>` : ""}
+    <div id="est-res"></div>`;
+  $("#fondo").style.display = "flex";
+  $("#est-cerrar") && ($("#est-cerrar").onclick = cerrarModal);
+  $("#est-repasar") && ($("#est-repasar").onclick = () => repasarTarjetas(tarjetasPendientes()));
+  document.querySelectorAll("#est-tipo .chip").forEach(b => b.onclick = () => document.querySelectorAll("#est-tipo .chip").forEach(x => x.classList.toggle("on", x === b)));
+  $("#est-ir") && ($("#est-ir").onclick = () => generarEstudio(origen, document.querySelector("#est-tipo .chip.on").dataset.t, $("#est-nivel").value, +$("#est-n").value));
+}
+async function generarEstudio(origen, tipo, nivel, n){
+  if (!IA.cfg) return pantallaClaveIA(() => abrirEstudio(origen));
+  const res = $("#est-res"); $("#est-ir").disabled = true;
+  res.innerHTML = `<div class="meta" style="margin-top:10px">⏳ Preparando el material…</div>`;
+  try {
+    await Promise.all([...new Set(origen.arts.map(x => x.n))].map(cargarNorma));
+    const lista = origen.arts.map(x => ({...x, a: (S.datos[x.n]?.articulos || []).find(y => y.idParte === x.p)})).filter(x => x.a && !x.a.derogado).slice(0, 30);
+    if (!lista.length) throw new Error("No hay artículos vigentes para estudiar aquí.");
+    const ctx = lista.map(x => `[[${x.n}:${x.p}]] ${articuloTexto(x.a)} ${delNorma(nombreNorma(x.n))}\n${x.a.texto.slice(0, 1600)}`).join("\n\n");
+    const formato = {
+      quiz: `{"preguntas":[{"pregunta":"…","alternativas":["…","…","…","…"],"correcta":0,"explicacion":"… (cita el artículo)","ref":"[[id]]"}]}  — exactamente ${n} preguntas, 4 alternativas plausibles cada una, una sola correcta, variando la posición de la correcta`,
+      tarjetas: `{"tarjetas":[{"frente":"pregunta breve o concepto","reverso":"respuesta precisa en 1-3 frases","ref":"[[id]]"}]}  — exactamente ${n} tarjetas sobre requisitos, plazos, efectos, excepciones y definiciones`,
+      caso: `{"enunciado":"caso práctico realista de 120-200 palabras con hechos y fechas","preguntas":["…"],"pauta":["respuesta modelo a cada pregunta, citando artículos con [[id]]"]}  — ${Math.min(n, 5)} preguntas`,
+    }[tipo];
+    res.innerHTML = `<div class="meta" style="margin-top:10px">⏳ Generando ${tipo === "quiz" ? "preguntas" : tipo === "tarjetas" ? "tarjetas" : "el caso"}…</div>`;
+    const t = await llamarClaude(
+      `Eres profesor de derecho chileno y preparas material de estudio de nivel ${nivel}. Usa EXCLUSIVAMENTE los artículos entregados (texto vigente según la BCN); no agregues normas, plazos ni requisitos que no estén en ellos. Cada ítem debe indicar en "ref" el identificador exacto [[…]] del artículo en que se basa. Devuelve SOLO JSON válido, sin texto adicional.`,
+      `Tema: ${origen.titulo}\n\nArtículos:\n\n${ctx}\n\nFormato: ${formato}`, 3500);
+    const j = JSON.parse(t.match(/\{[\s\S]*\}/)[0]);
+    const validos = new Map(lista.map(x => [`${x.n}:${x.p}`, x]));
+    const ref = r => { const m = String(r || "").match(/\[\[(\d+):([^\]\s]+)\]\]/) || String(r || "").match(/(\d+):(\S+)/); return m && validos.has(`${m[1]}:${m[2]}`) ? {n: m[1], p: m[2]} : null; };
+    const enl = r => { const x = ref(r); return x ? enlaceArt(x.n, x.p) : ""; };
+    const enlTexto = s => esc(s || "").replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, a, b) => validos.has(`${a}:${b}`) ? enlaceArt(a, b) : "");
+    if (tipo === "quiz"){
+      const ps = (j.preguntas || []).filter(p => p.alternativas?.length >= 2);
+      let ok = 0, resp = 0;
+      res.innerHTML = `<div class="est-quiz">${ps.map((p, i) => `<div class="est-p" data-i="${i}"><div class="est-enun"><b>${i + 1}.</b> ${esc(p.pregunta)}</div>
+        ${p.alternativas.map((a, k) => `<button class="est-alt" data-k="${k}">${"abcd"[k] || k + 1}) ${esc(a)}</button>`).join("")}
+        <div class="est-exp" hidden>${esc(p.explicacion || "")} ${enl(p.ref)}</div></div>`).join("")}
+        <div class="est-puntaje meta"></div></div>`;
+      res.querySelectorAll(".est-p").forEach(div => {
+        const p = ps[+div.dataset.i];
+        div.querySelectorAll(".est-alt").forEach(b => b.onclick = () => {
+          if (div.classList.contains("hecha")) return;
+          div.classList.add("hecha"); resp++;
+          const k = +b.dataset.k; if (k === p.correcta) ok++;
+          div.querySelectorAll(".est-alt").forEach(x => { const kk = +x.dataset.k; x.classList.toggle("bien", kk === p.correcta); x.classList.toggle("mal", kk === k && k !== p.correcta); });
+          div.querySelector(".est-exp").hidden = false;
+          res.querySelector(".est-puntaje").textContent = `${ok} de ${resp} correctas${resp === ps.length ? ` · nota ${(1 + 6 * ok / ps.length).toFixed(1)}` : ""}`;
+        });
+      });
+    } else if (tipo === "tarjetas"){
+      const ts = (j.tarjetas || []).filter(x => x.frente && x.reverso).map(x => ({id: idNuevo("t"), frente: x.frente, reverso: x.reverso, ...(ref(x.ref) || {}), tema: origen.titulo, caja: 0, proxima: hoyISO()}));
+      const d = datosEstudio(); d.tarjetas.push(...ts); guardarEstudio();
+      res.innerHTML = `<div class="meta" style="margin-top:10px">${ts.length} tarjetas guardadas en este dispositivo para repasarlas con repaso espaciado.</div>`;
+      repasarTarjetas(ts, true);
+    } else {
+      res.innerHTML = `<div class="lista-item" style="margin-top:10px"><h4>Caso práctico</h4><div style="line-height:1.6">${esc(j.enunciado || "")}</div>
+        <ol>${(j.preguntas || []).map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <details><summary><b>Ver pauta de corrección</b></summary><ol>${(j.pauta || []).map(p => `<li>${enlTexto(p)}</li>`).join("")}</ol></details>
+        <div class="fila" style="justify-content:flex-start"><button class="btn" id="est-caso-copiar">Copiar caso y pauta</button></div></div>`;
+      $("#est-caso-copiar").onclick = () => copiar(`CASO PRÁCTICO — ${origen.titulo}\n\n${j.enunciado}\n\nPREGUNTAS\n${(j.preguntas || []).map((p, i) => `${i + 1}. ${p}`).join("\n")}\n\nPAUTA\n${(j.pauta || []).map((p, i) => `${i + 1}. ${String(p).replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, a, b) => validos.has(`${a}:${b}`) ? etqArt(a, b) : "")}`).join("\n")}`, "Caso copiado");
+    }
+    res.insertAdjacentHTML("beforeend", `<div class="meta" style="margin-top:10px">Material generado con IA a partir del texto vigente. Verifica con el artículo citado ante cualquier duda.</div>`);
+  } catch (e){
+    res.innerHTML = `<div class="aviso" style="margin-top:10px">${esc(e instanceof TypeError ? "No se pudo conectar con Claude." : e instanceof SyntaxError ? "La respuesta no vino en el formato esperado; inténtalo de nuevo." : e.message)}</div>`;
+  } finally { if ($("#est-ir")) $("#est-ir").disabled = false; }
+}
+function repasarTarjetas(lista, enLugar = false){
+  let i = 0;
+  const cont = enLugar ? $("#est-res") : (() => { $("#modal").innerHTML = `<h4>🔁 Repaso de tarjetas</h4><div id="est-res"></div><div class="fila"><button class="btn" id="est-cerrar2">Cerrar</button></div>`; $("#fondo").style.display = "flex"; $("#est-cerrar2").onclick = cerrarModal; return $("#est-res"); })();
+  const pintar = () => {
+    const t = lista[i];
+    if (!t){ cont.insertAdjacentHTML("beforeend", `<div class="vacio">¡Listo por hoy! ${tarjetasPendientes().length ? `Quedan ${tarjetasPendientes().length} pendientes.` : ""}</div>`); cont.querySelector(".est-card")?.remove(); return; }
+    cont.querySelector(".est-card")?.remove();
+    cont.insertAdjacentHTML("beforeend", `<div class="est-card"><div class="meta">${i + 1} de ${lista.length} · ${esc(t.tema || "")}</div>
+      <div class="est-frente">${esc(t.frente)}</div>
+      <div class="est-reverso" hidden>${esc(t.reverso)} ${t.n && S.datos[t.n] ? enlaceArt(t.n, t.p) : ""}</div>
+      <div class="fila"><button class="btn pri" data-voltear>Ver respuesta</button></div>
+      <div class="fila est-cal" hidden><button class="btn" data-cal="0">Repasar de nuevo</button><button class="btn" data-cal="1">Lo sabía</button><button class="btn" data-cal="2">Fácil</button></div></div>`);
+    const card = cont.querySelector(".est-card");
+    card.querySelector("[data-voltear]").onclick = () => { card.querySelector(".est-reverso").hidden = false; card.querySelector("[data-voltear]").parentElement.hidden = true; card.querySelector(".est-cal").hidden = false; };
+    card.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => {
+      const c = +b.dataset.cal, d = datosEstudio(), real = d.tarjetas.find(x => x.id === t.id) || t;
+      real.caja = c === 0 ? 0 : Math.min(CAJAS.length - 1, (real.caja || 0) + c);
+      real.proxima = c === 0 ? hoyISO() : sumarDias(CAJAS[real.caja]);
+      guardarEstudio(); i++; pintar();
+    });
+  };
+  pintar();
+}
+function articulosDeRuta(g){ return arts().filter(a => rutaLegible(a.ruta) === g).map(a => ({n: String(S.norma), p: a.idParte})); }
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-estudiar-ruta],[data-estudiar-carpeta],[data-estudio]");
+  if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.estudiarRuta !== undefined){ const g = t.dataset.estudiarRuta; abrirEstudio({titulo: `${nombreNorma(S.norma)} · ${g || "artículos"}`, arts: articulosDeRuta(g)}); return; }
+  if (t.dataset.estudiarCarpeta){ const c = C.datos?.carpetas.find(x => x.id === t.dataset.estudiarCarpeta); if (c) abrirEstudio({titulo: c.nombre, arts: c.items.filter(i => i.tipo === "art").map(i => ({n: i.n, p: i.p}))}); return; }
+  abrirEstudio(null);
+}, true);
 
 /* ---------- Configuración ---------- */
 function pantallaConfig(err){
