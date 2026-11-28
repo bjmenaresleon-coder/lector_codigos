@@ -142,6 +142,13 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .ver-fila.act{background:#EAF5EC}.ver-fila.fut{background:#FFF4DF}.ver-fila .btn{min-height:32px;padding:4px 10px}
 .aviso.diferido{margin:6px 0;font-size:14px}
 .proy{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.carp-fila{cursor:pointer}.carp-fila:hover{border-color:var(--azul-ccdo)}
+.carp-grupo{margin:18px 0 6px;color:var(--navy)}
+.carp-t{font-weight:600;margin-bottom:4px}
+.carp-txt{font-family:var(--ley);font-size:15px;line-height:1.55;white-space:pre-wrap;color:var(--ink)}
+.carp-nota{width:100%;min-height:54px;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px;background:#FFFDF6}
+.lista-carp{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:40vh;overflow:auto}
+.op-carp{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .fila-libro{flex-wrap:wrap}
 .fila-libro .btn{white-space:nowrap}
 .ir-pag{display:inline-flex;align-items:center;background:#FFF3D6;color:#7A4B00;border:1px solid #F2C46B;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:40px}
@@ -205,7 +212,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
   #barra{left:8px!important;right:8px;top:auto!important;bottom:calc(70px + env(safe-area-inset-bottom));justify-content:space-between;flex-wrap:wrap}
   #barra[style*="flex"]{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
   #barra button{width:auto;height:40px;grid-column:span 3}
-  #barra .txt{height:42px;grid-column:span 4;justify-content:center}
+  #barra .txt{height:42px;grid-column:span 3;justify-content:center;padding:0 4px;font-size:12.5px}
   #barra .sep{display:none}
   .fondo{align-items:flex-end;padding:0}
   .modal{border-radius:18px 18px 0 0;max-height:92dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -238,6 +245,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
     <button data-tab="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Mis notas</span></button>
     <button data-tab="revisar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Revisar</span><span class="badge" id="n-rev" hidden></span></button>
     <button data-tab="cambios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>Cambios</span></button>
+    <button data-tab="carpetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Carpetas</span></button>
   </nav>
   <span id="guardado"></span>
 </header>
@@ -254,6 +262,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
   <span class="sep"></span>
   <button class="txt" data-c="comentar">✎ Comentar</button>
   <button class="txt" data-c="copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg> Copiar</button>
+  <button class="txt" data-c="carpeta">📁 Carpeta</button>
   <button class="txt" data-c="citar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg> Citar</button>
 </div>
 
@@ -463,6 +472,7 @@ function render(){
   const nr = notasRevisar().length; $("#n-rev").hidden = !nr; $("#n-rev").textContent = nr;
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
   renderIndice();
+  if (S.tab === "carpetas"){ renderCarpetas(); return; }
   if (d === undefined){ $("#vista").innerHTML = `<div class="vacio">Cargando ${esc(S.normas.find(n => String(n.idNorma) === String(S.norma))?.nombre || "")}…</div>`; cargarNorma(S.norma).then(render); return; }
   if (!d){ $("#vista").innerHTML = `<div class="vacio">Esta norma aún no se descarga. Se cargará en la próxima revisión automática.</div>`; return; }
   ({leer:renderLeer, notas:renderNotas, revisar:renderRevisar, cambios:renderCambios})[S.tab]();
@@ -517,6 +527,7 @@ function tarjetaArt(a){
       <button class="btn" data-citar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg>Citar<span class="lbl-largo">o copiar inciso</span></button>
       <button class="btn" data-nota-art="${a.idParte}">＋ Nota</button>
       <button class="btn" data-versiones="${a.idParte}" title="Versiones y texto a una fecha">📅 Versiones</button>
+      <button class="btn" data-carpeta-art="${a.idParte}" title="Agregar a una carpeta de causa">📁</button>
       <a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idNorma=${S.datos[S.norma]?.norma?.idNorma || S.norma}&idParte=${a.idParte}">BCN ↗</a>
     </div>
     ${barraFuentes(a)}</article>`;
@@ -764,7 +775,7 @@ function armarCita(a, sel, formato){
   const url = `https://www.bcn.cl/leychile/navegar?idNorma=${S.datos[S.norma]?.norma?.idNorma || S.norma}&idParte=${a.idParte}`;
   if (formato === "escrito"){
     const sujeto = `${art}${ref ? " " + ref : ""} ${delNorma(nom)}`;
-    const t = texto.replace(/\n/g, " ").replace(/[.;:,]\s*$/, "");
+    const t = (sel.tipo === "sel" ? texto : sinEncabezado(texto)).replace(/\n/g, " ").replace(/[.;:,]\s*$/, "");
     if (sel.tipo === "sel") return `El ${sujeto} establece, en lo pertinente, que «${t}».`;
     return `El ${sujeto} dispone: «${t}».`;
   }
@@ -966,6 +977,7 @@ function itemLibro(e){
       ${l.apple ? `<a class="btn pri" href="ibooks://assetid/${esc(l.apple)}" data-abrir-libro="${esc(e[2][0] ? "p. " + e[2][0] : "p. " + e[1][0] + " del PDF")}" title="Abrir en la app Libros">📖 Abrir</a>` : ""}
       <span class="ir-pag" title="Página donde se cita este artículo">ir a ${e[2][0] ? "p. " + esc(e[2][0]) : "p. " + esc(e[1][0]) + " del PDF"}</span>
       <button class="btn" data-citar-libro="${esc(e[0])}" data-k="${esc(JSON.stringify([e[1][0], e[2][0]]))}">Copiar cita</button>
+      <button class="btn" data-carpeta-libro="${esc(JSON.stringify([e[0], e[1][0], e[2][0] || "", (e[3] || "").slice(0, 200)]))}" title="Agregar a carpeta">📁</button>
       <button class="btn" data-editar-libro="${esc(e[0])}">Datos del libro</button></div>
   </div>`;
 }
@@ -1010,14 +1022,18 @@ function itemAdmin(id){
         <a class="btn" target="_blank" rel="noopener" href="${esc(doc.url)}">Ver en ${src === "dt" ? "la DT" : "el SII"} ↗</a>
         ${doc.pdf && doc.pdf !== doc.url ? `<a class="btn" target="_blank" rel="noopener" href="${esc(doc.pdf)}">PDF ↗</a>` : ""}
         <button class="btn" data-citar-adm="${id}">Copiar cita</button></div>` : `<div class="meta">Cargando…</div>`) : ""}
-    <button class="lnk" data-expandir="${id}">${exp ? "Ocultar" : "Ver resumen y enlaces"}</button>
+    <button class="lnk" data-expandir="${id}">${exp ? "Ocultar" : "Ver resumen y enlaces"}</button> · <button class="lnk" data-carpeta-adm="${id}">📁 A carpeta</button>
   </div>`;
 }
 function citaAdmin(id){
   const [src, tipo, numero, fecha] = F.cat[id];
   const f = fecha ? `${fecha.slice(8,10)}.${fecha.slice(5,7)}.${fecha.slice(0,4)}` : "";
-  return src === "dt" ? `Dirección del Trabajo, ${tipo} ${numero.replace(/^ORD\.?\s*/i, "Ord. ")}, de ${f}.` : `Servicio de Impuestos Internos, ${tipo} ${numero}, de ${f}.`;
+  const num = String(numero || "").replace(/^ORD\.?\s*/i, "").replace(/N[°º]\s*/i, "N° ").trim();
+  if (src === "dt") return `Dirección del Trabajo, ${/dictamen/i.test(tipo) ? "Dictamen " : ""}Ord. ${num.startsWith("N°") ? num : "N° " + num}, de ${f}.`;
+  return `Servicio de Impuestos Internos, ${tipo} ${numero}, de ${f}.`;
 }
+// texto del artículo sin su encabezado ("Art. 162.", "Artículo 1°.-") para citarlo dentro de una frase
+const sinEncabezado = t => String(t || "").replace(/^\s*(?:art[íi]culo|art\.)\s*[\wº°]+(?:\s*-\s*[A-ZÑ]{1,2}\b)?(?:\s+(?:bis|ter|qu[aá]r?ter|quinquies|sexies|transitorio|[A-ZÑ]{1,2}))*\s*[°º]?\s*[.\-–:]+\s*/i, "");
 function citaFicha(f){
   const c = f.campos || {};
   if (f.tipo === "fallo") return [c.tribunal, c.rol ? `Rol N° ${c.rol}` : "", c.caratula ? `«${c.caratula}»` : "", c.fecha ? fechaCorta(c.fecha).replace(/-/g, ".") : "", c.considerando].filter(Boolean).join(", ") + ".";
@@ -1144,6 +1160,12 @@ $("#barra").addEventListener("mousedown", e => e.preventDefault());
 $("#barra").addEventListener("click", e => {
   const c = e.target.closest("[data-c]")?.dataset.c; if (!c || !seleccion) return;
   const {a, exacto, prefijo, sufijo} = seleccion;
+  if (c === "carpeta"){
+    const textoSel = palabrasCompletas(a, (() => { const r = window.getSelection(); return r && !r.isCollapsed ? r.toString().replace(/✎/g, "").trim() : exacto; })());
+    $("#barra").style.display = "none"; window.getSelection().removeAllRanges();
+    agregarACarpeta({tipo: "art", n: String(S.norma), p: a.idParte, sel: textoSel});
+    return;
+  }
   if (c === "copiar" || c === "citar"){
     const textoSel = palabrasCompletas(a, (() => { const r = window.getSelection(); return r && !r.isCollapsed ? r.toString().replace(/✎/g, "").trim() : exacto; })());
     $("#barra").style.display = "none"; window.getSelection().removeAllRanges();
@@ -1471,10 +1493,20 @@ async function preguntarIA(q, alcance){
       .replace(/\[\[(N\d+)\]\]/g, (m, r) => nPorRef.has(r) ? `📝 ${enlaceArt(nPorRef.get(r).n, nPorRef.get(r).p)}` : "").replace(/\[\[(L\d+)\]\]/g, (m, id) => dPorId.has(id) ? enlaceDoct(dPorId.get(id)) : "")
       .replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, n, p) => validos.has(n + ":" + p) ? enlaceArt(n, p) : "");
     const cuerpo = formatoIA(t2, enlazar);
+    // para "Guardar en carpeta": la respuesta en texto y cada antecedente citado
+    const plano = t2.replace(/\[\[(L\d+)\]\]/g, (m, id) => dPorId.has(id) ? dPorId.get(id).etiqueta : "")
+      .replace(/\[\[(A\d+)\]\]/g, (m, r) => aPorRef.has(r) ? citaAdmin(aPorRef.get(r).id) : "")
+      .replace(/\[\[(N\d+)\]\]/g, (m, r) => nPorRef.has(r) ? "(nota propia: " + etqArt(nPorRef.get(r).n, nPorRef.get(r).p) + ")" : "")
+      .replace(/\[\[(\d+):([^\]\s]+)\]\]/g, (m, n, p) => validos.has(n + ":" + p) ? etqArt(n, p) : "").replace(/\*\*(.+?)\*\*/g, "$1");
+    const citados = [...t2.matchAll(/\[\[([^\]]+)\]\]/g)].map(m => m[1]);
+    IA.paraCarpeta = [{tipo: "ia", pregunta: q, texto: plano.trim()},
+      ...citados.filter(k => validos.has(k)).map(k => ({tipo: "art", n: k.split(":")[0], p: k.split(":").slice(1).join(":")})),
+      ...citados.filter(k => aPorRef.has(k)).map(k => ({tipo: "adm", id: aPorRef.get(k).id})),
+      ...citados.filter(k => dPorId.has(k)).map(k => ({tipo: "libro", lid: dPorId.get(k).l.id, pdf: dPorId.get(k).pdf, imp: dPorId.get(k).imp || ""}))];
     const chips = terminos.slice(0, 12).map(x => `<button class="btn" data-ia-termino="${esc(x)}" style="min-height:32px;padding:4px 10px;font-size:13px">${esc(x)}</button>`).join(" ");
     IA.ultima = `<div class="adm ia-resp" style="margin-top:14px"><div class="adm-t"><b>Respuesta</b> <span class="meta">· ${esc(q)}</span></div>
       <div class="ia-cuerpo" style="margin-top:8px;line-height:1.6">${cuerpo}</div>
-      <div class="fila" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-ia-copiar>Copiar respuesta</button></div>
+      <div class="fila" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-ia-copiar>Copiar respuesta</button><button class="btn" data-ia-carpeta>📁 Guardar en carpeta</button></div>
       <div id="ia-det"></div>
       <div class="meta" style="margin-top:10px">Generada por IA a partir del texto vigente de tus códigos, dictámenes DT/SII, tus notas y el índice de tus libros. Verifica siempre el artículo antes de citarlo.</div></div>
       <details style="margin-top:8px"><summary class="meta">Artículos revisados (${top.length}) y términos buscados</summary>
@@ -1504,6 +1536,315 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-ia-termino]");
   if (t){ cerrarModal(); $("#buscar").value = t.dataset.iaTermino; buscar(t.dataset.iaTermino); return; }
   if (e.target.closest("#ia-res [data-ir]")) cerrarModal();
+});
+
+/* ---------- Carpetas de causa ---------- */
+// notas/carpetas.json en tu repositorio: se sincroniza entre dispositivos como las notas y fichas.
+const C = {datos: null, sha: null, guardando: false, pendiente: false, borradas: new Set(), abierta: null};
+async function cargarCarpetas(){
+  if (C.datos) return C.datos;
+  if (S.demo){ C.datos = {version: 1, carpetas: []}; return C.datos; }
+  try { const j = await leerConSha("notas/carpetas.json", {permitir404: true}); C.datos = j ? j.datos : {version: 1, carpetas: []}; C.sha = j?.sha || null; }
+  catch { C.datos = {version: 1, carpetas: []}; }
+  return C.datos;
+}
+async function guardarCarpetas(){
+  if (S.demo){ marcarGuardado("demo: no se guarda"); return; }
+  if (C.guardando){ C.pendiente = true; return; }
+  C.guardando = true; marcarGuardado("Guardando…");
+  try {
+    for (let intento = 0; intento < 3; intento++){
+      try {
+        const body = {message: `Carpetas: ${hoy()}`, branch: S.cfg.rama, content: textoAb64(JSON.stringify(C.datos, (k, v) => k === "_tocada" ? undefined : v, 1) + "\n")};
+        if (C.sha) body.sha = C.sha;
+        const r = await gh("notas/carpetas.json", {method: "PUT", body: JSON.stringify(body)});
+        C.sha = r.content.sha; marcarGuardado("Guardado ✓"); break;
+      } catch (e){
+        if (e.status !== 409 && e.status !== 422) throw e;
+        const j = await leerConSha("notas/carpetas.json", {permitir404: true});
+        const remoto = j ? j.datos : {carpetas: []}; C.sha = j?.sha || null;
+        const loc = new Map(C.datos.carpetas.map(c => [c.id, c]));
+        for (const rc of remoto.carpetas){ if (C.borradas.has(rc.id)) continue; const lc = loc.get(rc.id); if (!lc || !lc._tocada) loc.set(rc.id, rc); }
+        C.datos.carpetas = [...loc.values()];
+      }
+    }
+    C.datos.carpetas.forEach(c => delete c._tocada);
+  } catch (e){ marcarGuardado("⚠ No se pudo guardar"); alert("No se pudo guardar en GitHub: " + e.message); }
+  C.guardando = false; if (C.pendiente){ C.pendiente = false; guardarCarpetas(); }
+}
+const tocarCarpeta = c => { c._tocada = true; c.editada = hoy(); };
+let tGuardarC = null;
+const guardarCarpetasLuego = () => { clearTimeout(tGuardarC); tGuardarC = setTimeout(guardarCarpetas, 900); };
+const idNuevo = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function claveItem(it){ return it.tipo === "art" ? `art:${it.n}:${it.p}:${it.sel || ""}` : it.tipo === "adm" ? `adm:${it.id}` : it.tipo === "libro" ? `libro:${it.lid}:${it.pdf}` : `${it.tipo}:${it.id}`; }
+
+// elegir carpeta (o crear una) y agregar uno o varios elementos
+async function agregarACarpeta(items){
+  await cargarCarpetas();
+  items = [].concat(items);
+  let ultima = null; try { ultima = localStorage.getItem("mc-carpeta"); } catch {}
+  const cs = C.datos.carpetas;
+  $("#modal").innerHTML = `<h4>📁 Agregar a carpeta</h4>
+    <div class="meta">${items.length === 1 ? esc(descItem(items[0])) : `${items.length} elementos`}</div>
+    ${cs.length ? `<div class="lista-carp">${cs.map(c => `<label class="op-carp"><input type="radio" name="carp" value="${c.id}" ${c.id === ultima || (!ultima && c === cs[0]) ? "checked" : ""}> <b>${esc(c.nombre)}</b> <span class="meta">· ${c.items.length} elementos</span></label>`).join("")}</div>` : ""}
+    <div class="form"><label>${cs.length ? "O crea una nueva" : "Nombre de la carpeta (causa, cliente o tema)"}</label><input id="carp-nueva" placeholder="ej. Pérez con Constructora XX — despido injustificado"></div>
+    <div class="fila"><button class="btn" id="carp-cancelar">Cancelar</button><button class="btn pri" id="carp-ok">Agregar</button></div>`;
+  $("#fondo").style.display = "flex";
+  $("#carp-cancelar").onclick = cerrarModal;
+  $("#carp-ok").onclick = () => {
+    const nombre = $("#carp-nueva").value.trim();
+    let c = nombre ? null : cs.find(x => x.id === document.querySelector("input[name=carp]:checked")?.value);
+    if (!c){
+      if (!nombre) return alert("Escribe el nombre de la carpeta.");
+      c = {id: idNuevo("c"), nombre, creada: hoy(), items: []}; cs.unshift(c);
+    }
+    const ya = new Set(c.items.map(claveItem));
+    let n = 0;
+    for (const it of items){ const x = {id: idNuevo("i"), creado: hoy(), ...it}; if (!ya.has(claveItem(x))){ c.items.push(x); ya.add(claveItem(x)); n++; } }
+    tocarCarpeta(c); try { localStorage.setItem("mc-carpeta", c.id); } catch {}
+    cerrarModal(); toast(n ? `Agregado a «${c.nombre}»` : "Ya estaba en la carpeta"); guardarCarpetas();
+  };
+}
+function descItem(it){
+  if (it.tipo === "art"){ const a = (S.datos[it.n]?.articulos || []).find(x => x.idParte === it.p); return `${a ? articuloTexto(a) : "artículo"} ${delNorma(nombreNorma(it.n))}${it.sel ? " (fragmento)" : ""}`; }
+  if (it.tipo === "adm") return F.cat?.[it.id] ? citaAdmin(it.id) : "Pronunciamiento administrativo";
+  if (it.tipo === "libro"){ const l = libroPorId(it.lid) || {}; return `${l.autor ? l.autor + ", " : ""}${l.titulo || "Libro"}, ${etqPag(it.pdf, it.imp)}`; }
+  if (it.tipo === "ia") return `Respuesta IA: ${it.pregunta || ""}`;
+  return "Texto";
+}
+
+// vista de la pestaña Carpetas
+async function renderCarpetas(){
+  if (!C.datos){ $("#vista").innerHTML = `<div class="vacio">Cargando carpetas…</div>`; await cargarCarpetas(); if (S.tab === "carpetas") renderCarpetas(); return; }
+  const c = C.datos.carpetas.find(x => x.id === C.abierta);
+  if (!c){
+    $("#vista").innerHTML = `<div class="lista-item"><h4>📁 Carpetas de causa</h4>
+      <div class="meta">Reúne en un lugar los artículos, dictámenes, oficios, doctrina y respuestas de la IA de un caso, con tus comentarios. Luego expórtalo a Word o pide a la IA un borrador de fundamentos de derecho. Agrega elementos con el botón 📁 de cada artículo, dictamen o libro, o seleccionando un fragmento.</div>
+      <div class="fila" style="justify-content:flex-start"><button class="btn pri" data-carp-nueva>＋ Nueva carpeta</button></div></div>
+      ${C.datos.carpetas.length ? C.datos.carpetas.map(x => `<div class="lista-item carp-fila" data-carp-abrir="${x.id}"><h4>${esc(x.nombre)}</h4><div class="meta">${x.items.length} elementos · creada ${esc(x.creada || "")}${x.editada ? " · editada " + esc(x.editada) : ""}${x.borrador ? " · con borrador IA" : ""}</div></div>`).join("")
+        : `<div class="vacio">Aún no tienes carpetas.</div>`}`;
+    return;
+  }
+  const faltan = [...new Set(c.items.filter(i => i.tipo === "art" && S.datos[i.n] === undefined).map(i => i.n))];
+  if (faltan.length){ Promise.all(faltan.map(cargarNorma)).then(() => S.tab === "carpetas" && renderCarpetas()); }
+  if (c.items.some(i => i.tipo === "adm") && !F.cat){ cargarBase().then(() => S.tab === "carpetas" && renderCarpetas()).catch(() => {}); }
+  if (c.items.some(i => i.tipo === "libro") && !F.libros){ cargarDoctrina(S.norma).then(() => S.tab === "carpetas" && renderCarpetas()).catch(() => {}); }
+  const grupos = [["art", "Normas"], ["adm", "Jurisprudencia administrativa"], ["libro", "Doctrina"], ["ia", "Respuestas de la IA"], ["texto", "Textos"]];
+  $("#vista").innerHTML = `<div class="lista-item"><button class="lnk" data-carp-volver>← Todas las carpetas</button>
+      <h4 style="margin-top:6px"><span id="carp-nombre">${esc(c.nombre)}</span> <button class="lnk" data-carp-renombrar>renombrar</button></h4>
+      <div class="meta">${c.items.length} elementos · creada ${esc(c.creada || "")}</div>
+      <div class="fila" style="justify-content:flex-start;flex-wrap:wrap">
+        <button class="btn pri" data-carp-word>⬇ Exportar a Word</button>
+        <button class="btn" data-carp-ia>✨ Redactar fundamentos con IA</button>
+        <button class="btn" data-carp-texto>＋ Texto propio</button>
+        <button class="btn peligro" data-carp-borrar>Eliminar carpeta</button></div><div id="ia-det"></div></div>
+    ${c.borrador ? `<div class="lista-item"><h4>✨ Borrador de fundamentos (IA) <span class="meta">· ${esc(c.borrador.fecha || "")}</span></h4>
+      <div class="ia-cuerpo" style="line-height:1.6">${formatoIA(c.borrador.texto, h => h)}</div>
+      <div class="fila" style="justify-content:flex-start"><button class="btn" data-carp-copiar-borrador>Copiar borrador</button><button class="btn" data-carp-quitar-borrador>Quitar</button></div>
+      <div class="meta">Borrador generado por IA solo con los elementos de esta carpeta. Revísalo y verifica cada cita antes de usarlo.</div></div>` : ""}
+    ${c.items.length ? grupos.map(([t, tit]) => { const its = c.items.filter(i => i.tipo === t); return its.length ? `<h4 class="carp-grupo">${tit} (${its.length})</h4>${its.map(i => itemCarpeta(c, i)).join("")}` : ""; }).join("")
+      : `<div class="vacio">Carpeta vacía. Usa el botón 📁 en un artículo, dictamen o libro.</div>`}`;
+}
+function itemCarpeta(c, it){
+  let cuerpo = "";
+  if (it.tipo === "art"){
+    const a = (S.datos[it.n]?.articulos || []).find(x => x.idParte === it.p);
+    const txt = it.sel || a?.texto || "";
+    cuerpo = `<div class="carp-t">${S.datos[it.n] ? `${esc(nombreNorma(it.n))} · ${enlaceArt(it.n, it.p)}` : "Cargando…"}${it.sel ? ' <span class="meta">(fragmento)</span>' : ""}${a?.derogado ? ' <span class="aviso" style="display:inline;padding:1px 6px">derogado</span>' : ""}</div>
+      <div class="carp-txt">${esc(txt.length > 700 ? txt.slice(0, 700) + "…" : txt)}</div>`;
+  } else if (it.tipo === "adm"){
+    const m = F.cat?.[it.id];
+    cuerpo = m ? `<div class="carp-t">${enlaceAdmIA(it.id)}</div><div class="meta">${esc(m[4] || "")}</div>` : `<div class="meta">Cargando…</div>`;
+  } else if (it.tipo === "libro"){
+    const l = libroPorId(it.lid);
+    cuerpo = l ? `<div class="carp-t">${enlaceDoct({l, pdf: it.pdf, imp: it.imp, etiqueta: `${etqLibro(l)}, ${etqPag(it.pdf, it.imp)}`})}</div>${it.ctx ? `<div class="meta">${esc(it.ctx)}</div>` : ""}` : `<div class="meta">Cargando…</div>`;
+  } else if (it.tipo === "ia"){
+    cuerpo = `<div class="carp-t"><b>✨ ${esc(it.pregunta || "Respuesta IA")}</b></div><div class="carp-txt">${esc(it.texto || "")}</div>`;
+  } else {
+    cuerpo = `<div class="carp-txt">${esc(it.texto || "")}</div>`;
+  }
+  return `<div class="lista-item carp-item">${cuerpo}
+    <textarea class="carp-nota" data-carp-nota="${it.id}" placeholder="Tu comentario (por qué sirve, cómo usarlo en el escrito)…">${esc(it.nota || "")}</textarea>
+    <div class="fila" style="justify-content:flex-end;margin-top:4px"><button class="lnk" data-carp-subir="${it.id}">↑</button><button class="lnk" data-carp-bajar="${it.id}">↓</button><button class="lnk" data-carp-quitar="${it.id}">Quitar</button></div></div>`;
+}
+
+// ----- exportación a Word (.docx) sin bibliotecas externas
+const CRC_T = (() => { const t = []; for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipSinComprimir(archivos, tipo){
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  for (const f of archivos){
+    const nom = enc.encode(f.nombre), dat = enc.encode(f.texto), crc = crc32(dat);
+    const h = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, dat.length, 4], [22, dat.length, 4], [26, nom.length, 2], [28, 0, 2]]
+      .forEach(([o, v, b]) => b === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+    partes.push(h, nom, dat);
+    const c = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, 0x21, 2], [16, crc, 4], [20, dat.length, 4], [24, dat.length, 4], [28, nom.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+      .forEach(([o, v, b]) => b === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+    central.push(c, nom);
+    off += 30 + nom.length + dat.length;
+  }
+  const tam = central.reduce((s, x) => s + x.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, archivos.length, 2], [10, archivos.length, 2], [12, tam, 4], [16, off, 4]].forEach(([o, v, b]) => b === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true));
+  return new Blob([...partes, ...central, e], {type: tipo});
+}
+const xmlEsc = t => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+// p: párrafo; corridas = [[texto, {b, i}]]; estilo: Titulo, Subtitulo, Titulo1, Titulo2, Cita, Normal, Meta
+function pDocx(corridas, estilo = "Normal"){
+  if (typeof corridas === "string") corridas = [[corridas, {}]];
+  const runs = corridas.map(([t, f]) => `<w:r>${f?.b || f?.i ? `<w:rPr>${f.b ? "<w:b/>" : ""}${f.i ? "<w:i/>" : ""}</w:rPr>` : ""}<w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`).join("");
+  return `<w:p><w:pPr><w:pStyle w:val="${estilo}"/></w:pPr>${runs}</w:p>`;
+}
+function docx(parrafos){
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const estilo = (id, nombre, ppr, rpr, base = "Normal") => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nombre}"/>${id !== "Normal" ? `<w:basedOn w:val="${base}"/>` : ""}<w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
+  const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}>
+    <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:lang w:val="es-CL"/></w:rPr></w:rPrDefault></w:docDefaults>
+    ${estilo("Normal", "Normal", '<w:spacing w:after="160" w:line="300" w:lineRule="auto"/><w:jc w:val="both"/>', "")}
+    ${estilo("Titulo", "Title", '<w:jc w:val="center"/><w:spacing w:after="120"/>', '<w:b/><w:sz w:val="32"/>')}
+    ${estilo("Subtitulo", "Subtitle", '<w:jc w:val="center"/><w:spacing w:after="360"/>', '<w:i/><w:color w:val="555555"/><w:sz w:val="20"/>')}
+    ${estilo("Titulo1", "heading 1", '<w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/>', '<w:b/><w:caps/><w:sz w:val="26"/>')}
+    ${estilo("Titulo2", "heading 2", '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/>', '<w:b/>')}
+    ${estilo("Cita", "Quote", '<w:ind w:left="720" w:right="360"/><w:spacing w:after="120"/>', '<w:i/>')}
+    ${estilo("Meta", "Meta", '<w:spacing w:after="120"/>', '<w:color w:val="555555"/><w:sz w:val="20"/>')}
+  </w:styles>`;
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${parrafos.join("")}<w:sectPr><w:pgSz w:w="12240" w:h="18720"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1701" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  return zipSinComprimir([
+    {nombre: "[Content_Types].xml", texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`},
+    {nombre: "_rels/.rels", texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`},
+    {nombre: "word/_rels/document.xml.rels", texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {nombre: "word/document.xml", texto: doc},
+    {nombre: "word/styles.xml", texto: estilos},
+  ], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+}
+const parrafosDe = (t, estilo = "Normal") => String(t || "").split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => pDocx(l, estilo));
+const ROMANOS = ["I", "II", "III", "IV", "V", "VI", "VII"];
+async function exportarCarpeta(c){
+  toast("Preparando el documento…");
+  await Promise.all([...new Set(c.items.filter(i => i.tipo === "art").map(i => i.n))].map(cargarNorma));
+  if (c.items.some(i => i.tipo === "adm")) await cargarBase().catch(() => {});
+  if (c.items.some(i => i.tipo === "libro") && !F.libros) await cargarDoctrina(S.norma).catch(() => {});
+  const docs = {};
+  for (const it of c.items.filter(i => i.tipo === "adm")) { try { docs[it.id] = await docCompleto(it.id); } catch {} }
+  const P = [pDocx(c.nombre, "Titulo"), pDocx(`Carpeta de antecedentes · ${fechaCorta(new Date().toISOString().slice(0, 10))} · Normas según su texto vigente en la Biblioteca del Congreso Nacional (BCN)`, "Subtitulo")];
+  let sec = 0;
+  const seccion = t => P.push(pDocx(`${ROMANOS[sec++]}. ${t}`, "Titulo1"));
+  const nota = it => { if (it.nota?.trim()) P.push(...parrafosDe("Comentario: " + it.nota.trim(), "Meta")); };
+  if (c.borrador){ seccion("Fundamentos de derecho (borrador)"); P.push(...parrafosDe(c.borrador.texto.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s*/gm, ""))); }
+  const arts = c.items.filter(i => i.tipo === "art");
+  if (arts.length){
+    seccion("Normas aplicables");
+    for (const it of arts){
+      const a = (S.datos[it.n]?.articulos || []).find(x => x.idParte === it.p); if (!a) continue;
+      const art = articuloTexto(a), nom = nombreNorma(it.n);
+      P.push(pDocx(`${art.charAt(0).toUpperCase() + art.slice(1)} ${delNorma(nom)}${a.derogado ? " (derogado)" : ""}`, "Titulo2"));
+      const t = (it.sel || sinEncabezado(a.texto)).replace(/\s*\n\s*/g, " ").replace(/[.;:,]\s*$/, "");
+      P.push(pDocx([[it.sel ? `El ${art} ${delNorma(nom)} establece, en lo pertinente, que ` : `El ${art} ${delNorma(nom)} dispone: `, {}], [`«${t}».`, {i: true}]]));
+      nota(it);
+    }
+  }
+  const adms = c.items.filter(i => i.tipo === "adm");
+  if (adms.length){
+    seccion("Jurisprudencia administrativa");
+    for (const it of adms){
+      const m = F.cat?.[it.id]; if (!m) continue;
+      P.push(pDocx(citaAdmin(it.id), "Titulo2"));
+      if (m[4]) P.push(pDocx([["Materia: ", {b: true}], [m[4], {}]]));
+      const d = docs[it.id];
+      if (d?.resumen) P.push(pDocx([["Resumen: ", {b: true}], [d.resumen, {}]]));
+      if (m[6]?.length) P.push(pDocx("Advertencia: aparece como posiblemente reconsiderado o dejado sin efecto; verificar su vigencia.", "Meta"));
+      if (d?.url) P.push(pDocx(d.url, "Meta"));
+      nota(it);
+    }
+  }
+  const libros = c.items.filter(i => i.tipo === "libro");
+  if (libros.length){
+    seccion("Doctrina");
+    for (const it of libros){ const l = libroPorId(it.lid) || {}; P.push(pDocx([l.autor ? l.autor.toUpperCase() : "", l.titulo, l.editorial, l.anio, etqPag(it.pdf, it.imp)].filter(Boolean).join(", ") + ".")); nota(it); }
+  }
+  const otros = c.items.filter(i => i.tipo === "ia" || i.tipo === "texto");
+  if (otros.length){
+    seccion("Notas");
+    for (const it of otros){ if (it.tipo === "ia") P.push(pDocx(`Consulta: ${it.pregunta || ""}`, "Titulo2")); P.push(...parrafosDe(it.texto)); nota(it); }
+  }
+  P.push(pDocx("Documento de trabajo generado con Mis Códigos. Verificar la vigencia y el texto de cada norma y pronunciamiento antes de citarlos.", "Meta"));
+  const blob = docx(P), nombre = c.nombre.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 80).trim() + ".docx";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = nombre; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  toast("Documento listo: " + nombre);
+}
+
+// ----- borrador de fundamentos con IA (solo con lo que está en la carpeta)
+async function redactarConIA(c){
+  if (!IA.cfg) return pantallaClaveIA(() => redactarConIA(c));
+  $("#modal").innerHTML = `<h4>✨ Redactar fundamentos de derecho</h4>
+    <div class="meta">La IA usará únicamente los ${c.items.length} elementos de esta carpeta y tus comentarios. No inventará normas ni pronunciamientos.</div>
+    <div class="form"><label>Tipo de escrito</label><select id="rd-tipo"><option>Demanda</option><option>Contestación</option><option>Recurso</option><option>Informe en derecho</option><option>Minuta para clase</option></select>
+    <label>Hechos y lo que se pide (opcional, mientras más concreto mejor)</label><textarea id="rd-hechos" placeholder="ej. trabajador despedido el 15.03.2025 por necesidades de la empresa sin estar al día las cotizaciones; se pide nulidad del despido y cobro de prestaciones…">${esc(c.hechos || "")}</textarea></div>
+    <div class="fila"><button class="btn" id="rd-cancelar">Cancelar</button><button class="btn pri" id="rd-ir">Redactar</button></div><div id="rd-res"></div>`;
+  $("#fondo").style.display = "flex";
+  $("#rd-cancelar").onclick = cerrarModal;
+  $("#rd-ir").onclick = async () => {
+    const tipo = $("#rd-tipo").value, hechos = $("#rd-hechos").value.trim();
+    c.hechos = hechos; tocarCarpeta(c);
+    $("#rd-ir").disabled = true; $("#rd-res").innerHTML = `<div class="meta" style="margin-top:10px">⏳ Reuniendo los antecedentes…</div>`;
+    try {
+      await Promise.all([...new Set(c.items.filter(i => i.tipo === "art").map(i => i.n))].map(cargarNorma));
+      if (c.items.some(i => i.tipo === "adm")) await cargarBase().catch(() => {});
+      const partes = [];
+      for (const it of c.items){
+        if (it.tipo === "art"){ const a = (S.datos[it.n]?.articulos || []).find(x => x.idParte === it.p); if (a) partes.push(`[${articuloTexto(a)} ${delNorma(nombreNorma(it.n))}${a.derogado ? ", DEROGADO" : ""}]\n${(it.sel || a.texto).slice(0, 2500)}`); }
+        else if (it.tipo === "adm"){ let d = null; try { d = await docCompleto(it.id); } catch {} partes.push(`[${citaAdmin(it.id)}${F.cat?.[it.id]?.[6]?.length ? " (posiblemente reconsiderado)" : ""}] Materia: ${F.cat?.[it.id]?.[4] || ""}. ${d?.resumen ? "Resumen: " + d.resumen.slice(0, 800) : ""}`); }
+        else if (it.tipo === "libro"){ const l = libroPorId(it.lid) || {}; partes.push(`[Doctrina: ${[l.autor, l.titulo, l.editorial, l.anio, etqPag(it.pdf, it.imp)].filter(Boolean).join(", ")}]${it.ctx ? " Contexto: " + it.ctx : ""}`); }
+        else partes.push(`[${it.tipo === "ia" ? "Respuesta IA previa: " + (it.pregunta || "") : "Texto propio"}]\n${(it.texto || "").slice(0, 1500)}`);
+        if (it.nota?.trim()) partes.push(`  Comentario de la abogada: ${it.nota.trim()}`);
+      }
+      $("#rd-res").innerHTML = `<div class="meta" style="margin-top:10px">⏳ Redactando (puede tardar un minuto)…</div>`;
+      const t = await llamarClaude(
+        "Eres un abogado litigante chileno experto. Redactas en español jurídico chileno, formal y claro. Usas EXCLUSIVAMENTE los antecedentes entregados (normas con su texto vigente según la BCN, pronunciamientos administrativos y referencias de doctrina). No inventes normas, artículos, fallos, dictámenes ni autores; si falta un antecedente necesario, indícalo entre corchetes como [falta antecedente: …]. Cita las normas como «artículo N del Código X» y la doctrina con autor, obra y página tal como vienen. No uses markdown salvo negritas puntuales.",
+        `Redacta la sección de fundamentos de derecho («EN DERECHO» o equivalente) para: ${tipo}.\n${hechos ? `Hechos y petición: ${hechos}\n` : ""}\nAntecedentes de la carpeta «${c.nombre}»:\n\n${partes.join("\n\n")}\n\nEstructura sugerida: párrafos numerados que vinculen cada norma con los hechos; luego la jurisprudencia administrativa y la doctrina pertinentes; termina con un párrafo de conclusión. Extensión: entre 500 y 900 palabras.`, 3500);
+      c.borrador = {texto: t.trim(), fecha: hoy(), tipo}; tocarCarpeta(c); guardarCarpetas();
+      cerrarModal(); renderCarpetas(); toast("Borrador listo");
+    } catch (e){
+      $("#rd-res").innerHTML = `<div class="aviso" style="margin-top:10px">${esc(e instanceof TypeError ? "No se pudo conectar con Claude." : e.message)}</div>`; $("#rd-ir").disabled = false;
+    }
+  };
+}
+
+// ----- eventos
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-carpeta-art],[data-carpeta-adm],[data-carpeta-libro],[data-ia-carpeta],[data-carp-nueva],[data-carp-abrir],[data-carp-volver],[data-carp-renombrar],[data-carp-word],[data-carp-ia],[data-carp-texto],[data-carp-borrar],[data-carp-quitar],[data-carp-subir],[data-carp-bajar],[data-carp-copiar-borrador],[data-carp-quitar-borrador]");
+  if (!t) return;
+  const d = t.dataset, c = C.datos?.carpetas.find(x => x.id === C.abierta);
+  if (d.carpetaArt){ agregarACarpeta({tipo: "art", n: String(S.norma), p: d.carpetaArt}); return; }
+  if (d.carpetaAdm){ agregarACarpeta({tipo: "adm", id: d.carpetaAdm}); return; }
+  if (d.carpetaLibro){ const [lid, pdf, imp, ctx] = JSON.parse(d.carpetaLibro); agregarACarpeta({tipo: "libro", lid, pdf, imp, ctx}); return; }
+  if (d.iaCarpeta !== undefined){ if (IA.paraCarpeta) agregarACarpeta(IA.paraCarpeta); return; }
+  if (d.carpNueva !== undefined){ await cargarCarpetas(); const nombre = prompt("Nombre de la carpeta (causa, cliente o tema):"); if (!nombre?.trim()) return; const nc = {id: idNuevo("c"), nombre: nombre.trim(), creada: hoy(), items: []}; C.datos.carpetas.unshift(nc); tocarCarpeta(nc); C.abierta = nc.id; renderCarpetas(); guardarCarpetas(); return; }
+  if (d.carpAbrir){ C.abierta = d.carpAbrir; renderCarpetas(); window.scrollTo(0, 0); return; }
+  if (d.carpVolver !== undefined){ C.abierta = null; renderCarpetas(); return; }
+  if (!c) return;
+  if (d.carpRenombrar !== undefined){ const n = prompt("Nuevo nombre:", c.nombre); if (n?.trim()){ c.nombre = n.trim(); tocarCarpeta(c); renderCarpetas(); guardarCarpetas(); } return; }
+  if (d.carpWord !== undefined){ if (!c.items.length && !c.borrador) return toast("La carpeta está vacía"); exportarCarpeta(c); return; }
+  if (d.carpIa !== undefined){ if (!c.items.length) return toast("Agrega antecedentes a la carpeta primero"); redactarConIA(c); return; }
+  if (d.carpTexto !== undefined){ const tx = prompt("Texto (hechos, argumentos, una cita de un fallo…):"); if (tx?.trim()){ c.items.push({id: idNuevo("i"), tipo: "texto", texto: tx.trim(), creado: hoy()}); tocarCarpeta(c); renderCarpetas(); guardarCarpetas(); } return; }
+  if (d.carpBorrar !== undefined){ if (!confirm(`¿Eliminar la carpeta «${c.nombre}»? Esta acción no se puede deshacer (queda en el historial de GitHub).`)) return; C.datos.carpetas = C.datos.carpetas.filter(x => x !== c); C.borradas.add(c.id); C.abierta = null; renderCarpetas(); guardarCarpetas(); return; }
+  if (d.carpCopiarBorrador !== undefined){ copiar(c.borrador.texto.replace(/\*\*(.+?)\*\*/g, "$1"), "Borrador copiado"); return; }
+  if (d.carpQuitarBorrador !== undefined){ delete c.borrador; tocarCarpeta(c); renderCarpetas(); guardarCarpetas(); return; }
+  const idx = c.items.findIndex(i => i.id === (d.carpQuitar || d.carpSubir || d.carpBajar));
+  if (idx < 0) return;
+  if (d.carpQuitar) c.items.splice(idx, 1);
+  else if (d.carpSubir && idx > 0) [c.items[idx - 1], c.items[idx]] = [c.items[idx], c.items[idx - 1]];
+  else if (d.carpBajar && idx < c.items.length - 1) [c.items[idx + 1], c.items[idx]] = [c.items[idx], c.items[idx + 1]];
+  tocarCarpeta(c); renderCarpetas(); guardarCarpetasLuego();
+});
+document.addEventListener("input", e => {
+  const t = e.target.closest?.("[data-carp-nota]"); if (!t) return;
+  const c = C.datos?.carpetas.find(x => x.id === C.abierta), it = c?.items.find(i => i.id === t.dataset.carpNota);
+  if (it){ it.nota = t.value; tocarCarpeta(c); guardarCarpetasLuego(); }
 });
 
 /* ---------- Configuración ---------- */
