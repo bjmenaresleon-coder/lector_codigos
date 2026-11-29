@@ -154,6 +154,11 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .est-ind{width:100%;margin:0 0 10px;justify-content:center}
 .defs{margin:8px 0 2px;font-size:13.5px}.defs summary{cursor:pointer;color:var(--muted);line-height:1.9}
 .def-t{display:inline-block;margin:0 4px 0 2px;padding:0 8px;border-radius:999px;background:var(--soft,#eef2f8);border:1px solid var(--line,#dde3ec);color:var(--navy)}
+.def-u{text-decoration:underline dotted var(--accent-2,#5b6ea8);text-decoration-thickness:2px;text-underline-offset:3px;cursor:help}
+#def-pop{position:fixed;z-index:60;display:none;background:var(--panel,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px;font:14px/1.45 var(--sans)}
+#def-pop .def-x{float:right;border:0;background:none;font-size:15px;cursor:pointer;color:var(--muted)}
+mark.ia{outline:1px dashed rgba(91,110,168,.55)}
+.nota .ia-tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:#ece9fb;color:#5140a8;margin-left:6px}
 .def-i{margin:6px 0;padding-left:10px;border-left:3px solid var(--line,#dde3ec)}
 .ind-herr{margin:0 0 8px;gap:6px}.ind-herr .btn{flex:1;justify-content:center}
 .pz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pz-grid .ancho{grid-column:1/-1}
@@ -488,18 +493,39 @@ function ubicarCita(texto, cita){ // -> [inicio, fin] en texto original
   if (mejor < 0) return null;
   return [mapa[mejor], mapa[mejor+f.length-1]+1];
 }
+// texto plano escapado, con el primer uso de cada término definido subrayado
+function htmlPlano(txt, defs, usados){
+  if (!defs?.length || !txt) return esc(txt);
+  const hits = [];
+  defs.forEach((d, i) => {
+    if (usados.has(i)) return;
+    const m = reTerminoOrig(d[0]).exec(txt);
+    if (m) hits.push([m.index + m[1].length, m.index + m[0].length, i]);
+  });
+  hits.sort((x, y) => x[0] - y[0] || (y[1] - y[0]) - (x[1] - x[0]));
+  let html = "", pos = 0;
+  for (const [ini, fin, i] of hits){
+    if (ini < pos || usados.has(i)) continue;
+    usados.add(i);
+    html += esc(txt.slice(pos, ini)) + `<span class="def-u" data-def="${i}" title="Término definido por la ley">${esc(txt.slice(ini, fin))}</span>`;
+    pos = fin;
+  }
+  return html + esc(txt.slice(pos));
+}
 function htmlTexto(a){
+  const defs = DEF.datos ? terminosDe(a) : [], usados = new Set();
+  a._defs = defs;
   const marcas = [];
   notasDe(a.idParte).forEach(n => { if (n.cita){ const r = ubicarCita(a.texto, n.cita); if (r) marcas.push({r, n}); } });
   marcas.sort((x,y) => x.r[0]-y.r[0]);
   let html = "", pos = 0;
   for (const {r, n} of marcas){
     if (r[0] < pos) continue; // superpuesto: se muestra solo en la lista
-    html += esc(a.texto.slice(pos, r[0]));
-    html += `<mark class="${n.color||"amarillo"} ${n.estado==="revisar"?"rev":""}" data-nota="${n.id}">${esc(a.texto.slice(r[0], r[1]))}${n.comentario?"<sup>✎</sup>":""}</mark>`;
+    html += htmlPlano(a.texto.slice(pos, r[0]), defs, usados);
+    html += `<mark class="${n.color||"amarillo"} ${n.estado==="revisar"?"rev":""} ${n.ia?"ia":""}" data-nota="${n.id}">${esc(a.texto.slice(r[0], r[1]))}${n.comentario?`<sup>${n.ia?"✨":"✎"}</sup>`:""}</mark>`;
     pos = r[1];
   }
-  return html + esc(a.texto.slice(pos));
+  return html + htmlPlano(a.texto.slice(pos), defs, usados);
 }
 function diffPalabras(a, b){
   const A = norm(a).split(" "), B = norm(b).split(" ");
@@ -552,7 +578,7 @@ function renderIndice(){
     if (!coincide(a, q)) continue;
     if (++cuenta > 400 && q) break;
     const g = rutaLegible(a.ruta);
-    if (g !== grupo){ html += `<div class="grupo">${esc(g || "—")} <button class="lnk est-btn" data-estudiar-ruta="${esc(g)}" title="Estudiar este título o párrafo">🎓</button></div>`; grupo = g; }
+    if (g !== grupo){ html += `<div class="grupo">${esc(g || "—")} <button class="lnk est-btn" data-estudiar-ruta="${esc(g)}" title="Estudiar este título o párrafo">🎓</button><button class="lnk est-btn" data-anotar-ruta="${esc(g)}" title="Anotar con IA los artículos de este título o párrafo">✨</button></div>`; grupo = g; }
     const ns = notasDe(a.idParte), rev = ns.some(n => n.estado === "revisar");
     html += `<a href="#n=${S.norma}&a=${a.idParte}" data-art="${a.idParte}" class="${a.idParte===S.artFoco?"on":""} ${a.derogado?"derog":""}">${esc(a.etiqueta||a.nombre)}${ns.length?`<span class="pin ${rev?"rev":""}">${rev?"⚠ ":""}✎${ns.length}</span>`:""}</a>`;
   }
@@ -567,7 +593,7 @@ function tarjetaArt(a){
   const notasHtml = ns.map(n => `
     <div class="nota ${n.color||"amarillo"} ${n.estado==="revisar"?"rev":""}">
       ${n.estado==="revisar" ? `<div class="aviso">⚠ ${esc(n.aviso?.motivo||"Revisar")} <a href="#" data-revisar="${n.id}">ver cambio</a></div>` : ""}
-      ${n.cita ? `<div class="cita">«${esc(n.cita.exacto)}»</div>` : `<div class="cita">Nota al artículo</div>`}
+      ${n.cita ? `<div class="cita">«${esc(n.cita.exacto)}»${n.ia ? '<span class="ia-tag" title="Nota generada con IA: verifica antes de usarla">✨ IA</span>' : ""}</div>` : `<div class="cita">Nota al artículo</div>`}
       ${n.comentario ? `<div>${esc(n.comentario).replace(/\n/g,"<br>")}</div>` : ""}
       <div class="meta">${esc(n.creada||"")}${n.editada?` · editada ${esc(n.editada)}`:""} · <a href="#" data-editar="${n.id}">editar</a></div>
     </div>`).join("");
@@ -583,6 +609,7 @@ function tarjetaArt(a){
       <button class="btn" data-copiar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copiar<span class="lbl-largo">artículo</span></button>
       <button class="btn" data-citar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg>Citar<span class="lbl-largo">o copiar inciso</span></button>
       <button class="btn" data-nota-art="${a.idParte}">＋ Nota</button>
+      <button class="btn" data-anotar="${a.idParte}" title="Destacar y comentar automáticamente con IA">✨ Anotar</button>
       <button class="btn" data-versiones="${a.idParte}" title="Versiones y texto a una fecha">📅 Versiones</button>
       <button class="btn" data-carpeta-art="${a.idParte}" title="Agregar a una carpeta de causa">📁</button>
       <a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idNorma=${S.datos[S.norma]?.norma?.idNorma || S.norma}&idParte=${a.idParte}">BCN ↗</a>
@@ -951,6 +978,14 @@ function reTermino(t){
   const esc2 = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
   return DEF.re[k] = new RegExp(`(^|[^a-zñ0-9])${esc2(base)}(?:es|s|e)?(?![a-zñ0-9])`);
 }
+const VOC = {a: "[aáàAÁÀ]", e: "[eéèEÉÈ]", i: "[iíìIÍÌ]", o: "[oóòOÓÒ]", u: "[uúüùUÚÜÙ]"};
+function reTerminoOrig(t){
+  const k = "o:" + sinTil(t);
+  if (DEF.re[k]) return DEF.re[k];
+  const s0 = sinTil(t), base = s0.endsWith("es") && !/[aeiou]es$/.test(s0) ? s0.slice(0, -2) : s0.replace(/s$/, "");
+  const cuerpo = [...base].map(c => VOC[c] || (c === " " ? "\\s+" : c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+  return DEF.re[k] = new RegExp(`(^|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9])${cuerpo}(?:es|s|e)?(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9])`, "i");
+}
 function terminosDe(a){
   const lista = DEF.datos?.[S.norma]; if (!lista?.length) return [];
   const t = a._n ||= sinTil(a.texto + " " + (a.titulo || "")), vistos = new Set(), out = [];
@@ -962,6 +997,26 @@ function terminosDe(a){
   // si un término está contenido en otro más largo también presente, se muestra solo el largo
   return out.filter(d => !out.some(o => o !== d && o[0].length > d[0].length && sinTil(o[0]).includes(sinTil(d[0])))).slice(0, 12);
 }
+function mostrarDefinicion(el){
+  const art = el.closest("[data-art]"), a = art && (artPorId(art.dataset.art)), d = a?._defs?.[+el.dataset.def];
+  if (!d) return;
+  let pop = $("#def-pop"); if (!pop){ pop = document.createElement("div"); pop.id = "def-pop"; document.body.appendChild(pop); }
+  pop.innerHTML = `<button class="def-x" aria-label="Cerrar">✕</button><div class="etq">📘 Definición legal</div><b>${esc(d[0])}</b>: ${esc(d[3])}
+    <div class="meta" style="margin-top:6px">${enlaceArt(S.norma, d[1])}</div>`;
+  pop.style.display = "block";
+  const r = el.getBoundingClientRect(), w = Math.min(360, innerWidth - 20);
+  pop.style.width = w + "px";
+  pop.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left)) + "px";
+  const abajo = r.bottom + 8 + pop.offsetHeight < innerHeight;
+  pop.style.top = (abajo ? r.bottom + 8 : Math.max(10, r.top - pop.offsetHeight - 8)) + "px";
+}
+document.addEventListener("click", e => {
+  const u = e.target.closest(".def-u");
+  if (u && window.getSelection().isCollapsed){ e.stopPropagation(); mostrarDefinicion(u); return; }
+  const pop = $("#def-pop");
+  if (pop && pop.style.display === "block" && (!e.target.closest("#def-pop") || e.target.closest(".def-x,[data-ir]"))) pop.style.display = "none";
+}, true);
+addEventListener("scroll", () => { const p = $("#def-pop"); if (p) p.style.display = "none"; }, true);
 function barraDefiniciones(a){
   if (!DEF.datos){ cargarDefiniciones(); return ""; }
   const ts = terminosDe(a); if (!ts.length) return "";
@@ -1774,6 +1829,64 @@ document.addEventListener("click", async e => {
     cerrarModal(); if (art) irArticulo(n, art.idParte);
 });
 $("#btn-plazos").addEventListener("click", abrirPlazos);
+
+/* ---------- Notas automáticas con IA ---------- */
+const SYS_ANOTAR = `Eres profesor de derecho chileno y anotas artículos de leyes para una abogada. Devuelves SOLO JSON válido, sin texto adicional:
+{"notas":[{"frase":"…","comentario":"…"}]}
+Reglas:
+- De 1 a 3 notas por artículo (0 si el artículo está derogado o no tiene contenido relevante).
+- "frase": copia EXACTA y textual de una frase breve del artículo (de 2 a 12 palabras), tal como aparece, con sus tildes y signos.
+- "comentario": máximo 2 oraciones, en español de Chile. Explica el concepto, la clasificación, el requisito o el efecto que la frase expresa, o su relevancia práctica. Puedes mencionar artículos relacionados de la misma u otra ley chilena solo si estás seguro.
+- No inventes jurisprudencia, autores ni números de ley. Si no estás seguro de algo, no lo digas.`;
+function citaDesde(a, frase){
+  const {out} = mapaNorm(a.texto), f = norm(frase).replace(/[«»"“”]/g, "");
+  let i = out.indexOf(f);
+  if (i < 0){ i = sinTil(out).indexOf(sinTil(f)); if (i < 0 || sinTil(out).length !== out.length) return null; }
+  const exacto = out.slice(i, i + f.length);
+  return {exacto, prefijo: out.slice(Math.max(0, i - 30), i), sufijo: out.slice(i + f.length, i + f.length + 30)};
+}
+async function anotarArticulo(a){
+  const r = await llamarClaude(SYS_ANOTAR, `${articuloTexto(a)} ${delNorma(nombreNorma(S.norma))}${a.ruta?.length ? " (" + rutaLegible(a.ruta) + ")" : ""}:\n\n${a.texto}`, 900);
+  const j = JSON.parse((r.match(/\{[\s\S]*\}/) || ["{}"])[0]);
+  const yaMarcadas = notasDe(a.idParte).filter(n => n.cita).map(n => ubicarCita(a.texto, n.cita)).filter(Boolean);
+  let creadas = 0;
+  for (const x of (j.notas || []).slice(0, 3)){
+    if (!x?.frase || !x?.comentario) continue;
+    const cita = citaDesde(a, x.frase); if (!cita) continue;
+    const rg = ubicarCita(a.texto, cita); if (!rg || yaMarcadas.some(m => m[0] < rg[1] && rg[0] < m[1])) continue;
+    const n = nuevaNota(a, cita, "azul", String(x.comentario).trim()); n.ia = true;
+    S.notas.notas.push(n); yaMarcadas.push(rg); creadas++;
+  }
+  return creadas;
+}
+async function anotarConIA(lista){
+  if (!IA.cfg?.clave) return pantallaClaveIA(() => { cerrarModal(); anotarConIA(lista); });
+  if (S.demo) return toast("En la demostración no se guardan notas");
+  lista = lista.filter(a => !a.derogado && (a.texto || "").length > 40);
+  if (!lista.length) return toast("No hay artículos para anotar");
+  if (lista.length > 1){
+    const sinIA = lista.filter(a => !notasDe(a.idParte).some(n => n.ia));
+    if (!sinIA.length) return toast("Esos artículos ya tienen notas de IA");
+    lista = sinIA.slice(0, 25);
+    if (!confirm(`Se anotarán con IA ${lista.length} artículo(s)${sinIA.length > 25 ? " (los primeros 25)" : ""}. Usa tu saldo de Anthropic (con Haiku, unos pocos centavos en total). ¿Continuar?`)) return;
+  }
+  let total = 0, fallos = 0;
+  for (let i = 0; i < lista.length; i++){
+    marcarGuardado(`✨ Anotando ${i + 1}/${lista.length}…`);
+    try { const c = await anotarArticulo(lista[i]); total += c; if (c) rerenderArt(lista[i].idParte); }
+    catch (e){ fallos++; if (e.status === 401 || e.status === 400){ toast(e.message); break; } }
+  }
+  if (total){ render(); guardar(); }
+  toast(total ? `✨ ${total} nota(s) de IA agregadas${fallos ? ` · ${fallos} artículo(s) con error` : ""}. Revísalas: puedes editarlas o eliminarlas.` : fallos ? "No se pudo anotar (revisa tu clave o conexión)" : "La IA no encontró frases para anotar");
+  if (!total) marcarGuardado("");
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-anotar],[data-anotar-ruta]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.anotar){ const a = artPorId(t.dataset.anotar); if (a) anotarConIA([a]); return; }
+  const g = t.dataset.anotarRuta; anotarConIA(arts().filter(a => rutaLegible(a.ruta) === g));
+}, true);
+
 
 /* ---------- Vista doble: otro artículo (de cualquier norma) al lado ---------- */
 const DB = {norma: null, art: null, q: ""};
