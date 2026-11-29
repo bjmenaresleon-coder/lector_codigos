@@ -130,6 +130,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .lst li{margin:3px 0;break-inside:avoid}
 .adm{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .adm-t{color:var(--navy);font-size:14px}
+.tc-res{font-weight:600}.tc-res.acoge{color:#1f7a3a}.tc-res.rechaza{color:#a23b2a}
 .adm-m{font-size:13px;color:var(--ink);margin-top:2px}
 .adm-r{font-family:var(--ley);font-size:15px;line-height:1.6;margin-top:6px;white-space:pre-wrap}
 .ref-doct{display:inline-block;background:#FFF3D6;color:#5A3800;border:1px solid #F2C46B;border-radius:8px;padding:2px 8px;margin:2px 0;text-decoration:none;font-size:.95em;line-height:1.4}
@@ -151,6 +152,31 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .op-carp{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .est-btn{font-size:14px;padding:0 4px;opacity:.75}.est-btn:hover{opacity:1}
 .est-ind{width:100%;margin:0 0 10px;justify-content:center}
+.defs{margin:8px 0 2px;font-size:13.5px}.defs summary{cursor:pointer;color:var(--muted);line-height:1.9}
+.def-t{display:inline-block;margin:0 4px 0 2px;padding:0 8px;border-radius:999px;background:var(--soft,#eef2f8);border:1px solid var(--line,#dde3ec);color:var(--navy)}
+.def-i{margin:6px 0;padding-left:10px;border-left:3px solid var(--line,#dde3ec)}
+.ind-herr{margin:0 0 8px;gap:6px}.ind-herr .btn{flex:1;justify-content:center}
+.pz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pz-grid .ancho{grid-column:1/-1}
+.pz-res{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft,#f3f5f9);border:1px solid var(--line,#dde3ec)}
+.pz-res .grande{font-size:20px;font-weight:700;color:var(--navy)}
+.pz-dias{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}.pz-dias span{font-size:11.5px;padding:2px 5px;border-radius:6px;background:#fff;border:1px solid var(--line,#dde3ec)}
+.pz-dias span.no{opacity:.45;text-decoration:line-through}.pz-dias span.fin{background:var(--navy);color:#fff}
+@media (max-width:700px){.pz-grid{grid-template-columns:1fr}}
+#doble{border-left:1px solid var(--line);background:var(--panel);overflow:auto;display:flex;flex-direction:column;min-height:0}
+#doble[hidden]{display:none}
+body.con-doble main{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr)}
+.db-cab{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.db-cab .fila{margin:0;gap:6px;flex-wrap:nowrap;align-items:center}.db-cab .fila .btn{flex:0 0 auto}.db-cab select,.db-cab input{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.db-cuerpo{padding:12px 16px 24px}.db-cuerpo .art{margin-bottom:14px}
+.db-lista a{display:block;padding:6px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.db-lista a .meta{display:block}
+.btn-mini{font-size:12px;padding:0 6px;margin-left:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer}
+@media (max-width:1100px){body.con-doble main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.con-doble aside{display:none}body.con-doble aside.abierto{display:block}}
+@media (max-width:800px){
+  body.con-doble main{grid-template-columns:minmax(0,1fr)}
+  #doble{position:fixed;left:0;right:0;bottom:0;height:56dvh;z-index:40;border-left:0;border-top:2px solid var(--navy);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+  body.con-doble #vista{padding-bottom:58dvh}
+}
 .est-p{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
 .est-enun{margin-bottom:8px;line-height:1.5}
 .est-alt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;margin:6px 0;font:inherit;font-size:15px;cursor:pointer}
@@ -242,6 +268,8 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
     <button id="letra-menos" title="Achicar letra" aria-label="Achicar letra">A−</button>
     <button id="letra-mas" title="Agrandar letra" aria-label="Agrandar letra">A+</button>
     <button id="letra-tipo" title="Cambiar tipo de letra" aria-label="Cambiar tipo de letra">Aa</button>
+    <button id="btn-plazos" title="Calculadora de plazos" aria-label="Calculadora de plazos">🗓</button>
+    <button id="btn-comparar" title="Vista doble: abrir otro artículo al lado" aria-label="Vista doble">⧉</button>
   </div>
   <select id="sel-norma" aria-label="Norma"></select>
   <div class="caja-busq"><input type="search" id="buscar" placeholder="Buscar artículo (ej. 1545) o texto…" enterkeyhint="search"><button id="btn-ia" title="Preguntar con IA" aria-label="Preguntar con IA">✨<span class="lbl-largo"> IA</span></button></div>
@@ -263,6 +291,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 <main>
   <aside id="indice"></aside>
   <section id="vista"></section>
+  <section id="doble" hidden aria-label="Vista doble"></section>
 </main>
 
 <div id="barra">
@@ -529,6 +558,7 @@ function renderIndice(){
   }
   const pend = typeof tarjetasPendientes === "function" ? tarjetasPendientes().length : 0;
   $("#indice").innerHTML = `<button class="btn cerrar-indice" data-cerrar-indice>✕ Cerrar índice</button>`
+    + `<div class="fila ind-herr"><button class="btn" data-plazos>🗓 Plazos</button><button class="btn" data-comparar>⧉ Vista doble</button></div>`
     + `<button class="btn est-ind" data-estudio>🎓 Estudiar${pend ? ` · ${pend} tarjeta${pend === 1 ? "" : "s"} para hoy` : ""}</button>`
     + (html || `<div class="vacio">Sin resultados</div>`);
 }
@@ -546,6 +576,7 @@ function tarjetaArt(a){
     <div class="ruta">${esc(rutaLegible(a.ruta))}${a.titulo?" · "+esc(a.titulo):""}</div>
     ${alertasArt(a).length ? `<div class="aviso diferido">⏳ Este artículo tiene una modificación aprobada que aún no entra en vigencia. <a href="#" data-versiones="${a.idParte}">Ver</a></div>` : ""}
     <div class="texto" data-texto="${a.idParte}">${htmlTexto(a)}</div>
+    ${barraDefiniciones(a)}
     ${a.margen?`<div class="margen">Referencias BCN: ${esc(a.margen)}</div>`:""}
     ${ns.length ? `<div class="notas">${notasHtml}</div>` : ""}
     <div class="acciones">
@@ -902,10 +933,74 @@ function cargarBase(){
   })().catch(e => { console.warn(e); F.conc = F.conc || {}; F.idx = F.idx || {}; F.cat = F.cat || {}; });
 }
 const cargandoDoct = {};
+/* Definiciones legales (scripts/definiciones.py) */
+const DEF = {datos: null, re: {}};
+function cargarDefiniciones(){
+  if (DEF.datos || DEF.cargando) return DEF.cargando;
+  if (S.demo){ DEF.datos = {}; return Promise.resolve(); }
+  return DEF.cargando = gh("data/definiciones.json", {raw: true, permitir404: true}).then(t => {
+    DEF.datos = t ? JSON.parse(t) : {};
+    if (S.tab === "leer") document.querySelectorAll(".art[data-art]").forEach(el => rerenderArt(el.dataset.art));
+  }).catch(e => { console.warn(e); DEF.datos = {}; });
+}
+function reTermino(t){
+  const k = sinTil(t);
+  if (DEF.re[k]) return DEF.re[k];
+  // singular/plural simple: "consumidores" encuentra "consumidor" y viceversa
+  const base = k.endsWith("es") && !/[aeiou]es$/.test(k) ? k.slice(0, -2) : k.replace(/s$/, "");
+  const esc2 = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
+  return DEF.re[k] = new RegExp(`(^|[^a-zñ0-9])${esc2(base)}(?:es|s|e)?(?![a-zñ0-9])`);
+}
+function terminosDe(a){
+  const lista = DEF.datos?.[S.norma]; if (!lista?.length) return [];
+  const t = a._n ||= sinTil(a.texto + " " + (a.titulo || "")), vistos = new Set(), out = [];
+  for (const d of lista){
+    if (d[1] === a.idParte) continue;
+    const k = sinTil(d[0]); if (vistos.has(k)) continue;
+    if (reTermino(d[0]).test(t)){ vistos.add(k); out.push(d); }
+  }
+  // si un término está contenido en otro más largo también presente, se muestra solo el largo
+  return out.filter(d => !out.some(o => o !== d && o[0].length > d[0].length && sinTil(o[0]).includes(sinTil(d[0])))).slice(0, 12);
+}
+function barraDefiniciones(a){
+  if (!DEF.datos){ cargarDefiniciones(); return ""; }
+  const ts = terminosDe(a); if (!ts.length) return "";
+  return `<details class="defs"><summary>📘 Términos definidos por la ley: ${ts.map(d => `<span class="def-t">${esc(d[0])}</span>`).join("")}</summary>
+    ${ts.map(d => `<div class="def-i"><b>${esc(d[0])}</b>: ${esc(d[3])} <span class="meta">— ${enlaceArt(S.norma, d[1])}</span></div>`).join("")}
+    <div class="meta">Detectados automáticamente en el texto; el alcance de cada definición es el que indique su artículo.</div></details>`;
+}
+/* Jurisprudencia del Tribunal Constitucional (índice generado desde el buscador público del TC) */
+const TC = {}, cargandoTC = {};
+function cargarTC(n){
+  if (S.demo){ TC[n] = TC[n] || {}; return Promise.resolve(); }
+  return cargandoTC[n] ||= gh(`data/tc/${n}.json`, {raw:true, permitir404:true}).then(t => {
+    TC[n] = t ? JSON.parse(t) : {};
+    if (String(S.norma) === String(n) && S.tab === "leer") document.querySelectorAll(".art[data-art]").forEach(el => rerenderArt(el.dataset.art));
+  }).catch(e => { console.warn(e); TC[n] = {}; });
+}
+const fechaTC = f => f ? f.split("-").reverse().join(".") : "";
+const precTC = p => `art. ${p[1]}${p[2] && !/^\d+$/.test(p[2]) ? ", inciso " + p[2] : p[2] ? ", inciso " + p[2] + "°" : ""}`;
+function citaTC(x){
+  const tipo = /inadmisib/i.test(x[1] || "") ? "resolución" : "sentencia";
+  const comp = /inaplicabilidad/i.test(x[1] || "") ? " (inaplicabilidad)" : /inconstitucionalidad/i.test(x[1] || "") ? " (inconstitucionalidad)" : "";
+  return `Tribunal Constitucional, Rol N° ${x[0]}, ${tipo} de ${fechaTC(x[2])}${comp}.`;
+}
+function itemTC(x){
+  const acoge = /acoge/i.test(x[3] || ""), rechaza = /rechaza/i.test(x[3] || "");
+  return `<div class="adm">
+    <div class="adm-t"><b>⚖ TC Rol ${esc(x[0])}</b> · ${esc(fechaTC(x[2]))}${x[3] ? ` · <span class="tc-res ${acoge ? "acoge" : rechaza ? "rechaza" : ""}">${esc(x[3])}</span>` : ""}</div>
+    <div class="meta">${esc(x[1] || "")}${x[5]?.length ? " · impugnado: " + esc(x[5].map(precTC).join("; ")) : ""}</div>
+    ${x[4] ? `<div class="adm-r" style="font-size:14px;color:var(--muted)">${esc(x[4])}${x[4].length >= 300 ? "…" : ""}</div>` : ""}
+    <div class="fila" style="justify-content:flex-start;margin-top:6px">
+      ${x[6] ? `<a class="btn" target="_blank" rel="noopener" href="https://buscador-backend.tcchile.cl/api/extended/${encodeURIComponent(x[0])}/download">Sentencia (PDF) ↗</a>` : ""}
+      <button class="btn" data-copiar-txt="${esc(citaTC(x))}">Copiar cita</button>
+      <button class="btn" data-carpeta-txt="${esc(JSON.stringify({cita: citaTC(x), texto: citaTC(x) + (x[4] ? "\n" + x[4] : "")}))}" title="Agregar a carpeta">📁</button></div></div>`;
+}
 function cargarDoctrina(n){
   if (S.demo){ F.doct[n] = F.doct[n] || {}; F.libros = F.libros || []; return Promise.resolve(); }
   return cargandoDoct[n] ||= (async () => {
     if (!F.libros){ const j = await leerConSha("data/doctrina/libros.json", {permitir404:true}); F.libros = j ? j.datos : []; F.shaLibros = j?.sha || null; }
+    cargarTC(n);
     const t = await gh(`data/doctrina/indice-${n}.json`, {raw:true, permitir404:true});
     F.doct[n] = t ? JSON.parse(t) : {};
     if (String(S.norma) === String(n) && S.tab === "leer") document.querySelectorAll(".art[data-art]").forEach(el => rerenderArt(el.dataset.art));
@@ -929,7 +1024,7 @@ function conteos(a){
     conc: (c.r?.length || 0) + (c.c?.length || 0) + fichasDe("concordancia", S.norma, a.idParte).length,
     dt: ids.filter(i => i.startsWith("dt:")).length,
     sii: ids.filter(i => i.startsWith("sii:")).length,
-    fallo: fichasDe("fallo", S.norma, a.idParte).length,
+    fallo: fichasDe("fallo", S.norma, a.idParte).length + ((TC[S.norma] || {})[a.idParte] || []).length,
     doctrina: fichasDe("doctrina", S.norma, a.idParte).length + ((F.doct[S.norma] || {})[k] || []).length,
   };
 }
@@ -952,7 +1047,7 @@ function panelFuente(a, tipo){
     const c = F.conc[k] || {}, propias = fichasDe("concordancia", S.norma, a.idParte);
     const faltan = new Set([...(c.r||[]), ...(c.c||[]), ...propias.flatMap(f => f.vinculos.map(v => String(v.n)))].map(x => String(x).split(":")[0]).filter(n => S.datos[n] === undefined));
     faltan.forEach(n => cargarNorma(n).then(() => rerenderArt(a.idParte)));
-    const lista = arr => arr.map(x => { const [n, p] = x.split(":"); return `<li>${enlaceArt(n, p)}</li>`; }).join("");
+    const lista = arr => arr.map(x => { const [n, p] = x.split(":"); return `<li>${enlaceArt(n, p)}<button class="btn-mini" data-lado="${n}:${p}" title="Abrir al lado (vista doble)">⧉</button></li>`; }).join("");
     return `${c.r?.length ? `<div class="etq">Este artículo remite a</div><ul class="lst">${lista(c.r)}</ul>` : ""}
       ${c.c?.length ? `<div class="etq">Citado por</div><ul class="lst">${lista(c.c)}</ul>` : ""}
       ${propias.length ? `<div class="etq">Tus concordancias</div><ul class="lst">${propias.map(f => `<li>${f.vinculos.filter(v => !(String(v.n) === String(S.norma) && v.p === a.idParte)).map(v => enlaceArt(v.n, v.p)).join(", ")}${f.campos?.nota ? ` — <span class="meta">${esc(f.campos.nota)}</span>` : ""} <a href="#" data-borrar-ficha="${f.id}" class="meta">quitar</a></li>`).join("")}</ul>` : ""}
@@ -981,6 +1076,17 @@ function panelFuente(a, tipo){
         `<div class="meta" style="margin:4px 0 10px">Índice automático de tu biblioteca: libro, páginas y una frase de contexto. Verifica en el libro antes de citar.</div>`
         : `<div class="meta" style="margin-bottom:8px">Ninguno de tus libros indexados cita este artículo.</div>`;
     }
+  }
+  if (tipo === "fallo"){
+    if (TC[S.norma] === undefined){ cargarTC(S.norma); deLibros = `<div class="meta">Cargando sentencias del Tribunal Constitucional…</div>`; }
+    else {
+      const ent = TC[S.norma][a.idParte] || [], tope = F.verMas[k + "tc"] ? ent.length : 6;
+      deLibros = ent.length ? `<div class="etq">Tribunal Constitucional (${ent.length}${ent.length >= 60 ? "+" : ""})</div>` + ent.slice(0, tope).map(itemTC).join("") +
+        (ent.length > tope ? `<div class="fila" style="justify-content:flex-start"><button class="btn" data-ver-mas="${k}tc" data-art-f="${a.idParte}">Ver las ${ent.length - tope} restantes</button></div>` : "") +
+        `<div class="meta" style="margin:4px 0 10px">Fichas del buscador oficial del TC donde este artículo fue ${String(S.norma) === "242302" ? "invocado" : "impugnado"}, de la más reciente a la más antigua. Revisa la sentencia antes de citarla.</div>`
+        : `<div class="meta" style="margin-bottom:8px">No hay fichas del Tribunal Constitucional donde este artículo haya sido ${String(S.norma) === "242302" ? "invocado" : "impugnado"}.</div>`;
+    }
+    deLibros += `<div class="etq">Tus fallos</div>`;
   }
   const fs = fichasDe(tipo, S.norma, a.idParte);
   return deLibros + (fs.length ? (tipo === "doctrina" ? `<div class="etq">Tus fichas</div>` : "") + fs.map(f => itemFicha(f)).join("") : (tipo === "fallo" ? `<div class="meta">Aún no tienes fallos vinculados a este artículo.</div>` : "")) +
@@ -1155,7 +1261,12 @@ async function guardarFichas(){
   F.guardando = false; if (F.pendiente){ F.pendiente = false; guardarFichas(); }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-abrir-libro]"); if (b) toast("Abriendo en Libros · busca la " + b.dataset.abrirLibro); });
-document.addEventListener("click", e => { const b = e.target.closest("[data-copiar-busqueda]"); if (b) copiar(b.dataset.copiarBusqueda, "Términos copiados: pégalos en el buscador"); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-copiar-busqueda]"); if (b) copiar(b.dataset.copiarBusqueda, "Términos copiados: pégalos en el buscador (Corte Suprema y Cortes de Apelaciones)"); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-copiar-txt],[data-carpeta-txt]"); if (!b) return;
+  if (b.dataset.copiarTxt) copiar(b.dataset.copiarTxt, "Cita copiada");
+  else { const {cita, texto} = JSON.parse(b.dataset.carpetaTxt); agregarACarpeta({tipo: "texto", cita, texto}); }
+});
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-citar-libro],[data-editar-libro],[data-fuente],[data-expandir],[data-ver-mas],[data-citar-adm],[data-citar-ficha],[data-editar-ficha],[data-nueva-ficha],[data-concordar],[data-borrar-ficha]");
   if (!t) return;
@@ -1231,6 +1342,11 @@ document.addEventListener("click", e => {
     $("#indice").classList.remove("abierto"); render();
   }
 });
+function irArticulo(n, p){
+  S.norma = String(n); $("#sel-norma").value = S.norma; S.artFoco = p; S.tab = "leer";
+  history.replaceState(null, "", `#n=${S.norma}&a=${p}`);
+  $("#indice").classList.remove("abierto"); render();
+}
 S.resultados = []; S.ri = 0;
 function buscar(q){
   S.busqueda = q;
@@ -1551,6 +1667,178 @@ async function preguntarIA(q, alcance){
   } finally { boton.disabled = false; }
 }
 $("#btn-ia").addEventListener("click", abrirIA);
+
+/* ---------- Calculadora de plazos ---------- */
+// Reglas tomadas del texto de cada artículo (se muestran con enlace al artículo en la app).
+const REGLAS_PLAZO = {
+  cpc:  {nom: "Código de Procedimiento Civil (juicios civiles, familia, policía local)", modo: "habiles", ref: ["22740", "Art. 66"], nota: "Los términos de días se suspenden durante los feriados (domingos y festivos). Los sábados se cuentan. Corren desde la notificación (art. 65); los comunes, desde la última notificación."},
+  lab:  {nom: "Código del Trabajo, procedimiento laboral (Libro V)", modo: "habiles", ref: ["207436", "Art. 435"], nota: "Los términos de días del Título se suspenden durante los días feriados. Los sábados se cuentan."},
+  cpp:  {nom: "Código Procesal Penal", modo: "corridos", prorroga: "feriado", ref: ["176595", "Art. 14"], nota: "No se suspenden por feriados; si vence en día feriado (domingo o festivo), se amplía hasta el día siguiente que no sea feriado."},
+  cc:   {nom: "Código Civil (plazos de las leyes, decretos y tribunales en general)", modo: "corridos", ref: ["172986", "Art. 50"], nota: "Se comprenden los feriados, salvo que la ley diga «días útiles». Los plazos de meses y años se cuentan de fecha a fecha (art. 48)."},
+  nc:   {nom: "Código del Trabajo, negociación colectiva (Libro IV)", modo: "corridos", prorroga: "habil", ref: ["207436", "Art. 312"], nota: "Días corridos; si vence en sábado, domingo o festivo, se prorroga al día hábil siguiente (salvo la mediación del art. 351)."},
+  adm:  {nom: "Ley 19.880, procedimiento administrativo", modo: "administrativos", ref: null, enlace: "https://www.bcn.cl/leychile/navegar?idLey=19880", nota: "Días hábiles: no se cuentan sábados, domingos ni festivos (art. 25 de la Ley 19.880; verifícalo en la BCN, esta ley no está en tu lista)."},
+  libre:{nom: "Personalizado", modo: "corridos"},
+};
+const PZ = {feriados: null};
+async function cargarFeriados(){
+  if (PZ.feriados) return PZ.feriados;
+  let j = null;
+  try { const t = S.demo ? null : await gh("data/feriados.json", {raw: true, permitir404: true}); j = t ? JSON.parse(t) : null; } catch (e) { console.warn(e); }
+  PZ.feriados = Object.assign({}, ...Object.values(j?.anios || {}));
+  PZ.anios = Object.keys(j?.anios || {});
+  return PZ.feriados;
+}
+const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const desdeIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+const masDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const DIAS_SEM = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const fechaLarga = d => `${DIAS_SEM[d.getDay()]} ${d.getDate()} de ${["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][d.getMonth()]} de ${d.getFullYear()}`;
+function esInhabil(d, modo){
+  const fer = PZ.feriados[isoD(d)];
+  if (fer) return fer;
+  if (d.getDay() === 0) return "domingo";
+  if (modo === "administrativos" && d.getDay() === 6) return "sábado";
+  return "";
+}
+function calcularPlazo({inicio, n, unidad, modo, prorroga}){
+  const pasos = []; let d = desdeIso(inicio);
+  if (unidad !== "dias"){ // art. 48 CC: de fecha a fecha
+    const y = d.getFullYear(), m = d.getMonth() + (unidad === "meses" ? n : 12 * n);
+    const ult = new Date(y, m + 1, 0).getDate();
+    d = new Date(y, m, Math.min(d.getDate(), ult), 12);
+  } else if (modo === "corridos"){
+    for (let i = 1; i <= n; i++){ d = masDias(d, 1); pasos.push([d, i, ""]); }
+  } else {
+    let i = 0;
+    while (i < n){ d = masDias(d, 1); const motivo = esInhabil(d, modo); if (!motivo) i++; pasos.push([d, motivo ? 0 : i, motivo]); if (pasos.length > 4000) break; }
+  }
+  const vence = d; let final = d; const saltos = [];
+  if (prorroga){
+    const inh = x => prorroga === "habil" ? (esInhabil(x, "administrativos")) : (PZ.feriados[isoD(x)] || (x.getDay() === 0 ? "domingo" : ""));
+    let m;
+    while ((m = inh(final))){ saltos.push([final, m]); final = masDias(final, 1); }
+  }
+  return {pasos, vence, final, saltos};
+}
+async function abrirPlazos(){
+  await cargarFeriados();
+  let pref = {}; try { pref = JSON.parse(localStorage.getItem("mc-plazos") || "{}"); } catch {}
+  const hoyIso = isoD(new Date());
+  $("#modal").innerHTML = `<h4>🗓 Calculadora de plazos</h4>
+    <div class="aviso" style="margin-bottom:10px">Herramienta de apoyo: verifica siempre el cómputo. No considera feriados regionales, el feriado judicial de febrero ni suspensiones decretadas por los tribunales.</div>
+    <div class="form pz-grid">
+      <div class="ancho"><label>Regla de cómputo</label><select id="pz-regla">${Object.entries(REGLAS_PLAZO).map(([k, r]) => `<option value="${k}" ${pref.regla === k ? "selected" : ""}>${esc(r.nom)}</option>`).join("")}</select></div>
+      <div><label>Fecha de notificación o del hecho que inicia el plazo</label><input type="date" id="pz-inicio" value="${hoyIso}"></div>
+      <div><label>Plazo</label><div style="display:flex;gap:6px"><input type="number" id="pz-n" min="1" max="3650" value="${pref.n || 10}" style="width:90px"><select id="pz-unidad"><option value="dias">días</option><option value="meses">meses</option><option value="anios">años</option></select></div></div>
+      <div id="pz-libre" class="ancho" hidden><label>Cómo se cuentan los días</label><select id="pz-modo"><option value="corridos">Corridos (todos los días)</option><option value="habiles">Hábiles judiciales (sin domingos ni festivos)</option><option value="administrativos">Hábiles administrativos (sin sábados, domingos ni festivos)</option></select>
+        <label style="margin-top:6px"><input type="checkbox" id="pz-pror"> Si vence en día inhábil, pasa al día hábil siguiente</label></div>
+      <div class="ancho meta" id="pz-regla-txt"></div>
+    </div>
+    <div id="pz-res"></div>
+    <div class="fila"><button class="btn" id="pz-copiar">Copiar resultado</button><button class="btn pri" id="pz-cerrar">Cerrar</button></div>`;
+  $("#fondo").style.display = "flex";
+  const calc = () => {
+    const k = $("#pz-regla").value, r = REGLAS_PLAZO[k];
+    $("#pz-libre").hidden = k !== "libre";
+    const modo = k === "libre" ? $("#pz-modo").value : r.modo;
+    const prorroga = k === "libre" ? ($("#pz-pror").checked ? (modo === "administrativos" ? "habil" : "feriado") : "") : (r.prorroga || "");
+    const unidad = $("#pz-unidad").value, n = Math.max(1, Math.min(3650, parseInt($("#pz-n").value, 10) || 0)), inicio = $("#pz-inicio").value;
+    try { localStorage.setItem("mc-plazos", JSON.stringify({regla: k, n})); } catch {}
+    $("#pz-regla-txt").innerHTML = r.nota ? `${esc(r.nota)} ${r.ref ? `<a href="#n=${r.ref[0]}&a=" data-pz-art="${r.ref[0]}|${r.ref[1]}">Ver ${esc(r.ref[1].replace("Art.", "art."))} ↗</a>` : r.enlace ? `<a target="_blank" rel="noopener" href="${r.enlace}">Ver en la BCN ↗</a>` : ""}` : "";
+    if (!inicio){ $("#pz-res").innerHTML = ""; return; }
+    const y = Number(inicio.slice(0, 4));
+    const fuera = PZ.anios.length && (y < Number(PZ.anios[0]) || y + Math.ceil(n / 250) > Number(PZ.anios.at(-1)));
+    const res = calcularPlazo({inicio, n, unidad, modo, prorroga});
+    const modoTxt = unidad !== "dias" ? `${unidad === "meses" ? "meses" : "años"}, de fecha a fecha` : {corridos: "días corridos", habiles: "días hábiles (sin domingos ni festivos)", administrativos: "días hábiles administrativos"}[modo];
+    PZ.ultimo = `Plazo de ${n} ${modoTxt}, contado desde el ${fechaLarga(desdeIso(inicio))}: vence el ${fechaLarga(res.final)}${res.saltos.length ? ` (el último día caía el ${fechaLarga(res.vence)}, inhábil)` : ""}. Regla: ${r.nom}. Cálculo de apoyo, verificar.`;
+    const dias = res.pasos.length <= 120 ? `<div class="pz-dias">${res.pasos.map(([d, i, m]) => `<span class="${m ? "no" : ""} ${isoD(d) === isoD(res.vence) && !m ? "fin" : ""}" title="${esc(m || "día " + i)}">${d.getDate()}/${d.getMonth() + 1}${m ? "" : " · " + i}</span>`).join("")}</div>` : "";
+    const inhabiles = res.pasos.filter(p => p[2] && !["domingo", "sábado"].includes(p[2]));
+    $("#pz-res").innerHTML = `<div class="pz-res">
+      <div class="meta">Vence el</div><div class="grande">${esc(fechaLarga(res.final))}</div>
+      <div class="meta">hasta las 24:00 horas (arts. 48 y 49 del Código Civil). ${unidad === "dias" ? "Día 1: el día siguiente a la notificación." : "De fecha a fecha: el último día tiene el mismo número que el primero (o el último día del mes, si no existe)."}</div>
+      ${res.saltos.length ? `<div class="meta" style="margin-top:6px">El último día (${esc(fechaLarga(res.vence))}) era inhábil (${esc(res.saltos.map(s => s[1]).join(", "))}); se prorrogó.</div>` : ""}
+      ${inhabiles.length ? `<div class="meta" style="margin-top:6px">Festivos descontados: ${inhabiles.map(p => esc(`${p[0].getDate()}/${p[0].getMonth() + 1} ${p[2]}`)).join("; ")}.</div>` : ""}
+      ${fuera ? `<div class="aviso" style="margin-top:8px">El cálculo sale de los años con feriados cargados (${PZ.anios[0]}–${PZ.anios.at(-1)}): revisa los festivos manualmente.</div>` : ""}
+      ${dias}</div>`;
+  };
+  ["#pz-regla", "#pz-inicio", "#pz-n", "#pz-unidad", "#pz-modo", "#pz-pror"].forEach(id => { $(id).addEventListener("input", calc); $(id).addEventListener("change", calc); });
+  $("#pz-cerrar").onclick = cerrarModal;
+  $("#pz-copiar").onclick = () => PZ.ultimo && copiar(PZ.ultimo, "Resultado copiado");
+  calc();
+}
+document.addEventListener("click", async e => {
+    const a = e.target.closest("[data-pz-art]"); if (!a) return;
+    e.preventDefault(); const [n, et] = a.dataset.pzArt.split("|");
+    if (S.datos[n] === undefined) await cargarNorma(n);
+    const art = (S.datos[n]?.articulos || []).find(x => (x.etiqueta || x.nombre) === et);
+    cerrarModal(); if (art) irArticulo(n, art.idParte);
+});
+$("#btn-plazos").addEventListener("click", abrirPlazos);
+
+/* ---------- Vista doble: otro artículo (de cualquier norma) al lado ---------- */
+const DB = {norma: null, art: null, q: ""};
+function abrirDoble(n, p){
+  DB.norma = String(n || DB.norma || S.norma); if (p !== undefined) DB.art = p; else if (!DB.art) DB.art = null;
+  document.body.classList.add("con-doble"); $("#doble").hidden = false;
+  try { localStorage.setItem("mc-doble", JSON.stringify({n: DB.norma, a: DB.art})); } catch {}
+  renderDoble();
+}
+function cerrarDoble(){ document.body.classList.remove("con-doble"); $("#doble").hidden = true; }
+async function renderDoble(){
+  const el = $("#doble"); if (el.hidden) return;
+  if (S.datos[DB.norma] === undefined){ el.innerHTML = `<div class="vacio">Cargando…</div>`; await cargarNorma(DB.norma); }
+  const lista = S.datos[DB.norma]?.articulos || [];
+  const a = DB.art && lista.find(x => x.idParte === DB.art);
+  let cuerpo;
+  if (a){
+    const i = lista.indexOf(a), ant = lista[i - 1], sig = lista[i + 1];
+    cuerpo = `<article class="art"><h3>${esc(a.etiqueta || a.nombre)}${a.derogado ? " <small>(derogado)</small>" : ""}</h3>
+      <div class="ruta">${esc(rutaLegible(a.ruta))}${a.titulo ? " · " + esc(a.titulo) : ""}</div>
+      <div class="texto">${esc(a.texto)}</div>
+      <div class="acciones">
+        <button class="btn" data-db-copiar>Copiar</button>
+        <button class="btn" data-db-abrir title="Abrir en la vista principal">Abrir a la izquierda</button>
+        <button class="btn" data-db-carpeta title="Agregar a carpeta">📁</button>
+      </div></article>
+      <div class="fila" style="justify-content:space-between">${ant ? `<button class="btn" data-db-art="${ant.idParte}">‹ ${esc(ant.etiqueta || ant.nombre)}</button>` : "<span></span>"}${sig ? `<button class="btn" data-db-art="${sig.idParte}">${esc(sig.etiqueta || sig.nombre)} ›</button>` : ""}</div>`;
+  } else {
+    const q = DB.q.trim(), res = q ? lista.filter(x => coincide(x, q)).slice(0, 60) : lista.slice(0, 40);
+    cuerpo = `<div class="meta" style="margin-bottom:6px">${q ? `${res.length >= 60 ? "Primeros 60 resultados" : res.length + " resultado(s)"}` : "Escribe un número de artículo o una palabra."}</div>
+      <div class="db-lista">${res.map(x => `<a href="#" data-db-art="${x.idParte}"><b>${esc(x.etiqueta || x.nombre)}</b><span class="meta">${esc((x.texto || "").replace(/^Art[^.]*\.\s*-?\s*/, "").slice(0, 110))}…</span></a>`).join("")}</div>`;
+  }
+  el.innerHTML = `<div class="db-cab">
+      <div class="fila"><b style="white-space:nowrap">⧉ Vista doble</b><span style="flex:1"></span><button class="btn" data-db-cerrar aria-label="Cerrar vista doble">✕</button></div>
+      <select id="db-norma" aria-label="Norma de la vista doble">${opcionesNormas(DB.norma)}</select>
+      <input type="search" id="db-q" placeholder="Artículo (ej. 1698) o texto…" value="${esc(a ? "" : DB.q)}" enterkeyhint="search">
+    </div><div class="db-cuerpo">${cuerpo}</div>`;
+  $("#db-norma").onchange = e => { DB.norma = e.target.value; DB.art = null; DB.q = ""; abrirDoble(); };
+  const inp = $("#db-q");
+  inp.oninput = () => { DB.q = inp.value; if (DB.art){ DB.art = null; } clearTimeout(DB.t); DB.t = setTimeout(() => { renderDoble().then(() => { const i = $("#db-q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 250); };
+  inp.onkeydown = e => { if (e.key === "Enter"){ const lista2 = S.datos[DB.norma]?.articulos || [], r = lista2.filter(x => coincide(x, inp.value.trim())); if (r.length === 1 || (esBusqNum(inp.value) && r.length)){ DB.art = r[0].idParte; DB.q = ""; abrirDoble(); } } };
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-comparar],[data-db-cerrar],[data-db-art],[data-db-copiar],[data-db-abrir],[data-db-carpeta],[data-lado]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  const d = t.dataset;
+  if (d.comparar !== undefined) return alternarDoble();
+  if (d.lado){ const [n, p] = d.lado.split(":"); abrirDoble(n, p); return; }
+  if (d.dbCerrar !== undefined) return cerrarDoble();
+  if (d.dbArt){ DB.art = d.dbArt; DB.q = ""; abrirDoble(); $("#doble").scrollTop = 0; return; }
+  const a = (S.datos[DB.norma]?.articulos || []).find(x => x.idParte === DB.art); if (!a) return;
+  if (d.dbCopiar !== undefined) copiar(`${a.texto}\n(${articuloTexto(a)} ${delNorma(nombreNorma(DB.norma))})`, "Artículo copiado");
+  if (d.dbAbrir !== undefined) irArticulo(DB.norma, a.idParte);
+  if (d.dbCarpeta !== undefined) agregarACarpeta({tipo: "art", n: DB.norma, p: a.idParte});
+}, true);
+function alternarDoble(){
+  if (!$("#doble").hidden) return cerrarDoble();
+  let pr = {}; try { pr = JSON.parse(localStorage.getItem("mc-doble") || "{}"); } catch {}
+  if (pr.n && S.normas.some(x => String(x.idNorma) === String(pr.n))) abrirDoble(pr.n, pr.a || null); else abrirDoble(S.norma, null);
+  $("#indice").classList.remove("abierto");
+}
+$("#btn-comparar").addEventListener("click", alternarDoble);
+
+document.addEventListener("click", e => { if (e.target.closest("[data-plazos]")){ e.preventDefault(); abrirPlazos(); } });
+
 document.addEventListener("click", e => {
   if (e.target.closest("[data-ia-copiar]")){
     const el = document.querySelector("#ia-res .ia-cuerpo");
@@ -1640,7 +1928,7 @@ function descItem(it){
   if (it.tipo === "adm") return F.cat?.[it.id] ? citaAdmin(it.id) : "Pronunciamiento administrativo";
   if (it.tipo === "libro"){ const l = libroPorId(it.lid) || {}; return `${l.autor ? l.autor + ", " : ""}${l.titulo || "Libro"}, ${etqPag(it.pdf, it.imp)}`; }
   if (it.tipo === "ia") return `Respuesta IA: ${it.pregunta || ""}`;
-  return "Texto";
+  return it.cita || "Texto";
 }
 
 // vista de la pestaña Carpetas
