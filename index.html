@@ -160,7 +160,23 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 mark.ia{outline:1px dashed rgba(91,110,168,.55)}
 .nota .ia-tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:#ece9fb;color:#5140a8;margin-left:6px}
 .def-i{margin:6px 0;padding-left:10px;border-left:3px solid var(--line,#dde3ec)}
-.ind-herr{margin:0 0 8px;gap:6px}.ind-herr .btn{flex:1;justify-content:center}
+.ind-herr{margin:0 0 8px;gap:6px}
+#btn-tiempo{min-width:44px;width:auto;padding:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#btn-tiempo.meta-ok{background:#2f7d4f;color:#fff}#btn-tiempo.corriendo{background:#f2c94c;color:#222}
+.tm-hoy{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.tm-anillo{--p:0;width:74px;height:74px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:conic-gradient(var(--navy) calc(var(--p)*1%),var(--line) 0)}
+.tm-anillo span{width:58px;height:58px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-weight:700;color:var(--navy);font-size:14px;text-align:center;line-height:1.1}
+.tm-botones{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 12px}.tm-botones .btn{justify-content:center;white-space:nowrap;padding:0 4px}
+.form label input[type=checkbox]{width:auto;height:auto;display:inline-block;margin:0 6px 0 0;vertical-align:-2px}
+.form label:has(input[type=checkbox]){display:block;margin:6px 0;color:var(--ink);font-size:14px}
+@media (max-width:700px){.tm-botones{grid-template-columns:repeat(3,1fr)}#btn-plazos,#btn-comparar{display:none}}
+.tm-sem{display:flex;align-items:flex-end;gap:6px;height:110px;margin:10px 0 4px;padding-top:14px}
+.tm-dia{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.tm-barra{width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--navy);min-height:2px;position:relative}
+.tm-barra.ok{background:#2f7d4f}.tm-barra b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--ink);font-weight:600;white-space:nowrap}
+.tm-meta-l{border-top:1px dashed #c0392b;position:relative}
+.tm-ley{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:6px 0;font-size:14px}
+.tm-ley .bar{grid-column:1/-1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.tm-ley .bar i{display:block;height:100%;background:var(--navy)}.ind-herr .btn{flex:1;justify-content:center}
 .pz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pz-grid .ancho{grid-column:1/-1}
 .pz-res{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft,#f3f5f9);border:1px solid var(--line,#dde3ec)}
 .pz-res .grande{font-size:20px;font-weight:700;color:var(--navy)}
@@ -273,6 +289,7 @@ body.con-doble main{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr)}
     <button id="letra-menos" title="Achicar letra" aria-label="Achicar letra">A−</button>
     <button id="letra-mas" title="Agrandar letra" aria-label="Agrandar letra">A+</button>
     <button id="letra-tipo" title="Cambiar tipo de letra" aria-label="Cambiar tipo de letra">Aa</button>
+    <button id="btn-tiempo" title="Tiempo de estudio y temporizador" aria-label="Tiempo de estudio">⏱</button>
     <button id="btn-plazos" title="Calculadora de plazos" aria-label="Calculadora de plazos">🗓</button>
     <button id="btn-comparar" title="Vista doble: abrir otro artículo al lado" aria-label="Vista doble">⧉</button>
   </div>
@@ -1830,6 +1847,160 @@ document.addEventListener("click", async e => {
 });
 $("#btn-plazos").addEventListener("click", abrirPlazos);
 
+/* ---------- Tiempo de estudio, meta diaria y temporizador ---------- */
+// Se cuenta el tiempo con el lector visible y en uso (pausa tras 3 min sin actividad; durante el temporizador cuenta siempre).
+// notas/tiempo.json: {config:{meta,hora,whatsapp,semanal}, disp:{<dispositivo>:{"AAAA-MM-DD":{idNorma:segundos}}}}
+const TM = {datos: null, sha: null, act: Date.now(), ult: Date.now(), sinGuardar: 0, timer: null};
+TM.disp = (() => { try { let d = localStorage.getItem("mc-disp"); if (!d){ d = "d" + Math.random().toString(36).slice(2, 8); localStorage.setItem("mc-disp", d); } return d; } catch { return "d0"; } })();
+const diaLocal = (d = new Date()) => d.toLocaleDateString("sv-SE", {timeZone: "America/Santiago"});
+function tmLocal(){ try { return JSON.parse(localStorage.getItem("mc-tiempo") || "null"); } catch { return null; } }
+async function cargarTiempo(){
+  if (TM.datos) return TM.datos;
+  const base = tmLocal() || {config: {meta: 10, hora: null, whatsapp: true, semanal: true}, disp: {}};
+  if (!S.demo && S.cfg?.token){
+    try {
+      const j = await leerConSha("notas/tiempo.json", {permitir404: true});
+      if (j){ TM.sha = j.sha; const r = j.datos; base.config = {...base.config, ...(r.config || {})};
+        for (const [d, v] of Object.entries(r.disp || {})) if (d !== TM.disp) base.disp[d] = v;
+        // lo local de este dispositivo manda; si el remoto tiene más (otro navegador con el mismo id), se toma el mayor
+        const mio = base.disp[TM.disp] ||= {}, rem = r.disp?.[TM.disp] || {};
+        for (const [dia, ns] of Object.entries(rem)) for (const [n, sg] of Object.entries(ns)){ mio[dia] ||= {}; mio[dia][n] = Math.max(mio[dia][n] || 0, sg); }
+      }
+    } catch (e){ console.warn(e); }
+  }
+  base.disp[TM.disp] ||= {};
+  TM.datos = base; pintarBotonTiempo(); return base;
+}
+function guardarTiempoLocal(){ try { localStorage.setItem("mc-tiempo", JSON.stringify(TM.datos)); } catch {} }
+async function guardarTiempo(){
+  if (!TM.datos || S.demo || !S.cfg?.token || TM.guardando) return;
+  TM.guardando = true; TM.sinGuardar = 0;
+  // se conservan 400 días
+  const corte = diaLocal(new Date(Date.now() - 400 * 864e5));
+  for (const d of Object.values(TM.datos.disp)) for (const k of Object.keys(d)) if (k < corte) delete d[k];
+  try {
+    for (let i = 0; i < 3; i++){
+      try {
+        const body = {message: `Tiempo de estudio: ${hoy()}`, branch: S.cfg.rama, content: textoAb64(JSON.stringify(TM.datos) + "\n")};
+        if (TM.sha) body.sha = TM.sha;
+        const r = await gh("notas/tiempo.json", {method: "PUT", body: JSON.stringify(body)}); TM.sha = r.content.sha; break;
+      } catch (e){
+        if (e.status !== 409 && e.status !== 422) throw e;
+        const j = await leerConSha("notas/tiempo.json", {permitir404: true}); TM.sha = j?.sha || null;
+        if (j) for (const [d, v] of Object.entries(j.datos.disp || {})) if (d !== TM.disp) TM.datos.disp[d] = v;
+      }
+    }
+  } catch (e){ console.warn("tiempo", e); }
+  TM.guardando = false;
+}
+function segundosDia(dia, n){
+  let t = 0;
+  for (const d of Object.values(TM.datos?.disp || {})){ const x = d[dia]; if (!x) continue; for (const [k, v] of Object.entries(x)) if (!n || k === String(n)) t += v; }
+  return t;
+}
+function porNorma(dias){
+  const out = {};
+  for (const d of Object.values(TM.datos?.disp || {})) for (const dia of dias) for (const [k, v] of Object.entries(d[dia] || {})) out[k] = (out[k] || 0) + v;
+  return out;
+}
+const fmtMin = sg => { const m = Math.round(sg / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`; };
+function racha(){
+  const meta = (TM.datos?.config?.meta || 10) * 60; let n = 0, d = new Date();
+  if (segundosDia(diaLocal(d)) < meta) d = new Date(d - 864e5); // hoy todavía puede cumplirse
+  while (segundosDia(diaLocal(d)) >= meta && n < 999){ n++; d = new Date(d - 864e5); }
+  return n;
+}
+function pintarBotonTiempo(){
+  const b = $("#btn-tiempo"); if (!b || !TM.datos) return;
+  if (TM.timer){ const rest = Math.max(0, Math.ceil((TM.timer.fin - Date.now()) / 1000)); b.textContent = `⏳ ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`; b.className = "corriendo"; return; }
+  const meta = TM.datos.config.meta || 10, min = Math.floor(segundosDia(diaLocal()) / 60);
+  b.textContent = `⏱ ${Math.min(min, 999)}/${meta}`; b.className = min >= meta ? "meta-ok" : "";
+  b.title = `Hoy: ${min} de ${meta} minutos de estudio`;
+}
+["pointerdown", "keydown", "scroll", "wheel", "touchstart", "selectionchange"].forEach(ev => addEventListener(ev, () => { TM.act = Date.now(); }, {passive: true, capture: true}));
+function tickTiempo(){
+  const ahora = Date.now(), dt = Math.min(15, (ahora - TM.ult) / 1000); TM.ult = ahora;
+  if (!TM.datos || document.hidden) return;
+  const activo = TM.timer || ahora - TM.act < 180000;
+  const enLectura = S.tab === "leer" || $("#fondo").style.display === "flex" && $("#modal [class*='est-'], #modal [data-est]");
+  if (activo && enLectura && S.norma){
+    const dia = diaLocal(), mio = TM.datos.disp[TM.disp] ||= {}, x = mio[dia] ||= {};
+    const antes = segundosDia(dia), meta = (TM.datos.config.meta || 10) * 60;
+    x[S.norma] = Math.round(((x[S.norma] || 0) + dt) * 10) / 10;
+    TM.sinGuardar += dt; guardarTiempoLocal();
+    if (antes < meta && antes + dt >= meta){ avisarTiempo(`🎉 ¡Meta del día cumplida! ${TM.datos.config.meta} minutos de estudio.`); }
+    if (TM.sinGuardar >= 300) guardarTiempo();
+  }
+  if (TM.timer && ahora >= TM.timer.fin){ const m = TM.timer.min; TM.timer = null; avisarTiempo(`⏰ Terminaron tus ${m} minutos de lectura.`, true); }
+  pintarBotonTiempo();
+  // recordatorio con el lector abierto
+  const c = TM.datos.config, hora = Number(new Date().toLocaleString("en-US", {timeZone: "America/Santiago", hour: "numeric", hour12: false})) % 24;
+  if (c.hora != null && hora === Number(c.hora) && localStorage.getItem("mc-recordado") !== diaLocal() && segundosDia(diaLocal()) < (c.meta || 10) * 60){
+    localStorage.setItem("mc-recordado", diaLocal());
+    avisarTiempo(`📚 Hora de leer: hoy llevas ${Math.floor(segundosDia(diaLocal()) / 60)} de ${c.meta || 10} minutos.`);
+  }
+}
+function avisarTiempo(msg, fuerte){
+  toast(msg);
+  try { if (fuerte) navigator.vibrate?.([200, 100, 200]); } catch {}
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .25, .5].slice(0, fuerte ? 3 : 1).forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.18, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + .22); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .23); });
+  } catch {}
+  try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("Mis Códigos", {body: msg}); } catch {}
+}
+setInterval(tickTiempo, 5000);
+document.addEventListener("visibilitychange", () => { TM.ult = Date.now(); if (document.hidden && TM.sinGuardar > 20) guardarTiempo(); });
+addEventListener("pagehide", () => { if (TM.sinGuardar > 20) guardarTiempo(); });
+
+function lunesDe(d){ const x = new Date(d); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); x.setHours(12, 0, 0, 0); return x; }
+async function abrirTiempo(semana = 0){
+  await cargarTiempo();
+  const c = TM.datos.config, meta = c.meta || 10, segHoy = segundosDia(diaLocal());
+  const lun = lunesDe(new Date(Date.now() + semana * 7 * 864e5)), dias = [...Array(7)].map((_, i) => { const d = new Date(lun); d.setDate(d.getDate() + i); return d; });
+  const claves = dias.map(d => diaLocal(d)), segs = claves.map(k => segundosDia(k)), maxS = Math.max(meta * 60, ...segs);
+  const pn = Object.entries(porNorma(claves)).filter(([, v]) => v >= 30).sort((a, b) => b[1] - a[1]), totalSem = segs.reduce((a, b) => a + b, 0);
+  const nom = n => S.normas.find(x => String(x.idNorma) === n)?.nombre || n;
+  const pct = Math.min(100, Math.round(segHoy / (meta * 60) * 100));
+  $("#modal").innerHTML = `<h4>⏱ Tiempo de estudio</h4>
+    <div class="tm-hoy"><div class="tm-anillo" style="--p:${pct}"><span>${Math.floor(segHoy / 60)}<br><small>de ${meta} min</small></span></div>
+      <div><b>${segHoy >= meta * 60 ? "¡Meta de hoy cumplida! 🎉" : `Te faltan ${Math.max(1, Math.ceil(meta - segHoy / 60))} minutos para tu meta de hoy`}</b>
+      <div class="meta">Racha: ${racha()} día(s) seguidos cumpliendo la meta</div></div></div>
+    <div class="etq">Temporizador de lectura</div>
+    <div class="tm-botones">${[5, 10, 15, 20, 30, 45].map(m => `<button class="btn ${TM.timer?.min === m ? "pri" : ""}" data-tm-timer="${m}">${m} min</button>`).join("")}${TM.timer ? `<button class="btn" data-tm-timer="0">Detener</button>` : ""}</div>
+    <div class="form pz-grid">
+      <div><label>Meta diaria</label><select id="tm-meta">${[5, 10, 15, 20, 30, 45, 60, 90].map(m => `<option value="${m}" ${m === meta ? "selected" : ""}>${m} minutos</option>`).join("")}</select></div>
+      <div><label>Recordatorio diario</label><select id="tm-hora"><option value="">Sin recordatorio</option>${[8, 12, 18, 20, 22].map(h => `<option value="${h}" ${String(c.hora) === String(h) ? "selected" : ""}>${h}:00 horas</option>`).join("")}</select></div>
+      <div class="ancho"><label><input type="checkbox" id="tm-wsp" ${c.whatsapp !== false ? "checked" : ""}> Recordarme por WhatsApp si a esa hora no he cumplido la meta</label>
+        <label><input type="checkbox" id="tm-sem" ${c.semanal !== false ? "checked" : ""}> Enviarme el resumen de la semana por WhatsApp los domingos</label>
+        ${"Notification" in window && Notification.permission === "default" ? `<button class="btn" id="tm-notif" style="margin-top:6px">Permitir avisos del navegador</button>` : ""}</div>
+    </div>
+    <div class="fila" style="justify-content:space-between;margin-top:14px"><button class="btn" data-tm-sem="${semana - 1}">‹</button>
+      <b>Semana del ${lun.getDate()}/${lun.getMonth() + 1} · ${fmtMin(totalSem)}</b>
+      <button class="btn" data-tm-sem="${semana + 1}" ${semana >= 0 ? "disabled" : ""}>›</button></div>
+    <div class="tm-sem">${dias.map((d, i) => `<div class="tm-dia"><div class="tm-barra ${segs[i] >= meta * 60 ? "ok" : ""}" style="height:${Math.round(segs[i] / maxS * 82)}px">${segs[i] >= 60 ? `<b>${Math.round(segs[i] / 60)}</b>` : ""}</div>${["L", "M", "M", "J", "V", "S", "D"][i]}</div>`).join("")}</div>
+    <div class="meta" style="margin-bottom:8px">Minutos por día (verde: meta cumplida).</div>
+    <div class="etq">Por ley o código</div>
+    ${pn.length ? pn.map(([n, v]) => `<div class="tm-ley"><span>${esc(nom(n))}</span><b>${fmtMin(v)}</b><div class="bar"><i style="width:${Math.round(v / pn[0][1] * 100)}%"></i></div></div>`).join("") : `<div class="meta">Aún no hay tiempo registrado esta semana.</div>`}
+    <div class="meta" style="margin-top:10px">Se cuenta el tiempo con el lector abierto en la ley que estás leyendo o estudiando; se pausa tras 3 minutos sin actividad (con el temporizador cuenta siempre). Suma lo del Mac y el iPhone.</div>
+    <div class="fila"><button class="btn pri" id="tm-cerrar">Cerrar</button></div>`;
+  $("#fondo").style.display = "flex";
+  const cambiar = () => { c.meta = Number($("#tm-meta").value); c.hora = $("#tm-hora").value === "" ? null : Number($("#tm-hora").value); c.whatsapp = $("#tm-wsp").checked; c.semanal = $("#tm-sem").checked; guardarTiempoLocal(); guardarTiempo(); pintarBotonTiempo(); };
+  ["#tm-meta", "#tm-hora", "#tm-wsp", "#tm-sem"].forEach(id => $(id).onchange = () => { cambiar(); abrirTiempo(semana); });
+  if ($("#tm-notif")) $("#tm-notif").onclick = () => Notification.requestPermission().then(() => abrirTiempo(semana));
+  $("#tm-cerrar").onclick = cerrarModal;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tm-timer],[data-tm-sem]"); if (!t) return;
+  if (t.dataset.tmSem !== undefined) return abrirTiempo(Number(t.dataset.tmSem));
+  const m = Number(t.dataset.tmTimer);
+  TM.timer = m ? {min: m, fin: Date.now() + m * 60000} : null;
+  if (m){ cerrarModal(); toast(`⏳ ${m} minutos: a leer`); TM.act = Date.now(); } else abrirTiempo();
+  pintarBotonTiempo();
+});
+$("#btn-tiempo").addEventListener("click", () => abrirTiempo());
+
+
 /* ---------- Notas automáticas con IA ---------- */
 const SYS_ANOTAR = `Eres profesor de derecho chileno y anotas artículos de leyes para una abogada. Devuelves SOLO JSON válido, sin texto adicional:
 {"notas":[{"frase":"…","comentario":"…"}]}
@@ -2424,7 +2595,7 @@ function pantallaConfig(err){
 }
 async function iniciar(){
   document.querySelector("main").style.display = ""; $("#indice").style.display = "";
-  try { await cargar(); }
+  try { await cargar(); cargarTiempo(); }
   catch (e){ pantallaConfig(e.status === 401 ? "El token no es válido o expiró." : e.status === 404 ? "No encontré el repositorio o el archivo. Revisa usuario, nombre y rama." : "No se pudo conectar: " + e.message); }
 }
 try { S.cfg = JSON.parse(localStorage.getItem("mc-cfg") || "null"); S.demo = !S.cfg && localStorage.getItem("mc-demo") === "1"; } catch {}
