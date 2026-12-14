@@ -1967,12 +1967,22 @@ async function pdfjs(){
   _pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
   return _pdfjs;
 }
-async function archivoBiblioteca(ruta){
+async function archivoBiblioteca(ruta, alProgreso){
   // se guarda en el navegador para no descargarlo de nuevo
   let cache = null; try { cache = await caches.open("mc-biblioteca"); } catch {}
   const clave = `https://biblioteca.local/${repoLibros()}/${ramaLibros()}/${ruta}`;
   if (cache){ const r = await cache.match(clave); if (r) return r.arrayBuffer(); }
-  const buf = await gh(ruta, {repo: repoLibros(), rama: ramaLibros(), binario: true});
+  const {usuario, token} = S.cfg;
+  const r = await fetch(`https://api.github.com/repos/${usuario}/${repoLibros()}/contents/${ruta}?ref=${ramaLibros()}`, {headers: {"Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.raw+json"}});
+  if (!r.ok){ const e = new Error(`GitHub ${r.status}`); e.status = r.status; throw e; }
+  const total = Number(r.headers.get("content-length")) || 0, partes = []; let rec = 0;
+  const lector = r.body.getReader();
+  for (;;){
+    const {done, value} = await lector.read(); if (done) break;
+    partes.push(value); rec += value.length;
+    if (alProgreso && total) alProgreso(rec / total, total);
+  }
+  const buf = await new Blob(partes).arrayBuffer();
   if (cache) try { await cache.put(clave, new Response(buf)); } catch {}
   return buf;
 }
@@ -2002,7 +2012,7 @@ async function abrirVisor(lid, pag){
     <div class="vs-hoja" id="vs-hoja"><div class="vs-msg">Abriendo el libro… (la primera vez se descarga; después queda guardado en este dispositivo)</div></div>`;
   try {
     if (VS.lid !== lid){
-      const [lib, buf] = await Promise.all([pdfjs(), archivoBiblioteca(l.pdf)]);
+      const [lib, buf] = await Promise.all([pdfjs(), archivoBiblioteca(l.pdf, (f, t) => { const m = $("#vs-hoja .vs-msg"); if (m) m.textContent = `Descargando el libro: ${Math.round(f * 100)}% de ${Math.round(t / 1e6)} MB (solo la primera vez; después queda guardado en este dispositivo)`; })]);
       VS.doc = await lib.getDocument({data: new Uint8Array(buf)}).promise; VS.lid = lid; VS.zoom = 0;
     }
     $("#vs-tot").textContent = `/ ${VS.doc.numPages}`;
