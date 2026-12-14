@@ -161,6 +161,11 @@ mark.ia{outline:1px dashed rgba(91,110,168,.55)}
 .nota .ia-tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:#ece9fb;color:#5140a8;margin-left:6px}
 .def-i{margin:6px 0;padding-left:10px;border-left:3px solid var(--line,#dde3ec)}
 .ind-herr{margin:0 0 8px;gap:6px}
+.bb-libro{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.bb-libro h4{margin:0 0 2px;font-size:15.5px;color:var(--navy)}.bb-res{padding:9px 2px;border-bottom:1px solid var(--line)}
+.bb-res mark{background:#fff0a8;padding:0 1px}.bb-grupo{margin:16px 0 6px;font-weight:700;color:var(--navy)}
+.bb-barra{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.bb-barra select,.bb-barra input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--panel);color:var(--ink)}
+.bb-barra input{flex:1;min-width:200px}
 .nv-filtros{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.nv-filtros button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink)}
 .nv-filtros button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .nv-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
@@ -403,7 +408,7 @@ async function cargar(){
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("n") && (S.datos[h.get("n")] || existe(h.get("n")))) S.norma = h.get("n");
   if (h.get("a")) S.artFoco = h.get("a");
-  if (["novedades", "cambios", "carpetas", "notas", "revisar"].includes(h.get("tab"))) S.tab = h.get("tab");
+  if (["novedades", "biblioteca", "cambios", "carpetas", "notas", "revisar"].includes(h.get("tab"))) S.tab = h.get("tab");
   $("#sel-norma").value = S.norma;
   if (!S.demo){
     await cargarNorma(S.norma);
@@ -582,6 +587,7 @@ function render(){
   renderIndice();
   if (S.tab === "carpetas"){ renderCarpetas(); return; }
   if (S.tab === "novedades"){ renderNovedades(); return; }
+  if (S.tab === "biblioteca"){ renderBiblioteca(); return; }
   if (d === undefined){ $("#vista").innerHTML = `<div class="vacio">Cargando ${esc(S.normas.find(n => String(n.idNorma) === String(S.norma))?.nombre || "")}…</div>`; cargarNorma(S.norma).then(render); return; }
   if (!d){ $("#vista").innerHTML = `<div class="vacio">Esta norma aún no se descarga. Se cargará en la próxima revisión automática.</div>`; return; }
   ({leer:renderLeer, notas:renderNotas, revisar:renderRevisar, cambios:renderCambios})[S.tab]();
@@ -615,7 +621,7 @@ function renderIndice(){
   }
   const pend = typeof tarjetasPendientes === "function" ? tarjetasPendientes().length : 0;
   $("#indice").innerHTML = `<button class="btn cerrar-indice" data-cerrar-indice>✕ Cerrar índice</button>`
-    + `<div class="fila ind-herr"><button class="btn" data-plazos>🗓 Plazos</button><button class="btn" data-comparar>⧉ Vista doble</button></div>`
+    + `<div class="fila ind-herr"><button class="btn" data-biblioteca>📚 Doctrina</button><button class="btn" data-plazos>🗓 Plazos</button><button class="btn" data-comparar>⧉ Doble</button></div>`
     + `<button class="btn est-ind" data-estudio>🎓 Estudiar${pend ? ` · ${pend} tarjeta${pend === 1 ? "" : "s"} para hoy` : ""}</button>`
     + (html || `<div class="vacio">Sin resultados</div>`);
 }
@@ -1905,6 +1911,92 @@ document.addEventListener("click", async e => {
     cerrarModal(); if (art) irArticulo(n, art.idParte);
 });
 $("#btn-plazos").addEventListener("click", abrirPlazos);
+
+/* ---------- Biblioteca de doctrina: buscador en tus libros (títulos, capítulos y pasajes indexados) ---------- */
+const BB = {q: "", norma: "", tope: 30, libroAbierto: null};
+async function datosBiblioteca(){
+  if (!F.libros) await cargarDoctrina(S.norma);
+  await cargarTemas();
+  if (!BB.indice && !S.demo){
+    BB.cargandoIdx ||= gh("data/doctrina/indice.json", {raw: true, permitir404: true}).then(t => { BB.indice = t ? JSON.parse(t) : {}; }).catch(() => { BB.indice = {}; });
+  }
+}
+function resaltar(txt, terms){
+  let h = esc(txt);
+  for (const t of terms.filter(x => x.length > 2)){
+    const re = new RegExp(`(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[aeiou]/g, c => ({a: "[aá]", e: "[eé]", i: "[ií]", o: "[oó]", u: "[uúü]"})[c])})`, "gi");
+    h = h.replace(re, "<mark>$1</mark>");
+  }
+  return h;
+}
+function abrirLibroBtn(l, pdf, imp){
+  return l.apple ? `<a class="btn pri" href="ibooks://assetid/${esc(l.apple)}" data-abrir-libro="${esc(etqPag(pdf, imp))}" title="Abrir en la app Libros">📖 ${esc(etqPag(pdf, imp))}</a>` : `<span class="meta">${esc(etqPag(pdf, imp))}</span>`;
+}
+function renderBiblioteca(){
+  if (!F.libros || IA.temas === undefined){ $("#vista").innerHTML = `<div class="vacio">Cargando tu biblioteca…</div>`; datosBiblioteca().then(() => S.tab === "biblioteca" && renderBiblioteca()); return; }
+  const normas = S.normas.filter(n => F.libros.some(l => String(l.norma) === String(n.idNorma)));
+  const libros = F.libros.filter(l => !BB.norma || String(l.norma) === BB.norma);
+  const q = BB.q.trim(), terms = sinTil(q).split(/\s+/).filter(Boolean);
+  let cuerpo = "";
+  if (BB.libroAbierto){
+    const l = libroPorId(BB.libroAbierto), caps = (IA.temas[l.id] || []).filter(c => c[2] && c[2].length > 3 && /[a-záéíóú]{3}/i.test(c[2]));
+    const arts = Object.entries(BB.indice || {}).flatMap(([k, v]) => v.filter(e => e[0] === l.id).map(e => [k, e])).sort((a, b) => b[1][4] - a[1][4]).slice(0, 60);
+    const faltan = [...new Set(arts.map(([k]) => k.split(":")[0]))].filter(n => S.datos[n] === undefined);
+    if (faltan.length && !BB.cargandoNormas){ BB.cargandoNormas = Promise.all(faltan.slice(0, 6).map(n => cargarNorma(n))).then(() => { BB.cargandoNormas = null; if (S.tab === "biblioteca") renderBiblioteca(); }); }
+    if (!BB.indice && BB.cargandoIdx) BB.cargandoIdx.then(() => S.tab === "biblioteca" && renderBiblioteca());
+    cuerpo = `<button class="btn" data-bb-volver>‹ Volver a la biblioteca</button>
+      <div class="bb-libro" style="margin-top:10px"><h4>${esc(l.titulo)}</h4><div class="meta">${esc([l.autor, l.editorial, l.anio].filter(Boolean).join(" · "))}${l.paginas ? ` · ${l.paginas} págs.` : ""}${l.escaneado ? " · escaneado (texto por OCR)" : ""}</div>
+      <div class="nv-enl">${l.apple ? `<a class="btn pri" href="ibooks://assetid/${esc(l.apple)}">📖 Abrir en Libros</a>` : ""}<button class="btn" data-editar-libro="${esc(l.id)}">Editar datos</button></div></div>
+      ${arts.length ? `<div class="bb-grupo">Artículos que comenta (${arts.length >= 60 ? "60+" : arts.length})</div><div class="nv-enl">${arts.map(([k, e]) => { const [n, p] = k.split(":"); const a = S.datos[n]?.articulos?.find(x => x.idParte === p); return `<button class="nv-art" data-nv-art="${n}:${p}" title="${esc(e[3])}">${esc((S.normas.find(x => String(x.idNorma) === n)?.corto || "") + " " + (a ? (a.etiqueta || a.nombre).replace("Art.", "art.") : "artículo"))} · ${e[4]}</button>`; }).join("")}</div>` : ""}
+      ${caps.length ? `<div class="bb-grupo">Índice del libro</div>${caps.slice(0, 400).map(c => `<div class="bb-res" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${esc(c[2])}</span>${abrirLibroBtn(l, c[0], c[1])}</div>`).join("")}` : `<div class="meta" style="margin-top:10px">Este libro no tiene índice de capítulos detectado.</div>`}`;
+  } else if (q.length >= 3){
+    const res = [];
+    const pts = t => { const s0 = sinTil(t); return terms.reduce((a, x) => a + (s0.includes(x) ? 1 : 0), 0); };
+    for (const l of libros){
+      const pl = pts(`${l.titulo} ${l.autor}`); if (pl === terms.length) res.push({tipo: "libro", l, p: 100 + pl});
+      for (const c of (IA.temas[l.id] || [])){ const pc = pts(c[2] || ""); if (pc === terms.length) res.push({tipo: "cap", l, c, p: 50 + pc}); }
+    }
+    if (BB.indice) for (const [k, v] of Object.entries(BB.indice)){
+      if (BB.norma && !k.startsWith(BB.norma + ":")) continue;
+      for (const e of v){ if (pts(e[3]) === terms.length){ const l = libroPorId(e[0]); if (l) res.push({tipo: "pas", l, e, k, p: 10 + e[4] / 100}); } }
+    }
+    res.sort((a, b) => b.p - a.p);
+    const cuenta = {libro: 0, cap: 0, pas: 0}; res.forEach(r => cuenta[r.tipo]++);
+    cuerpo = `<div class="meta" style="margin-bottom:8px">${res.length} resultado(s): ${cuenta.libro} libro(s), ${cuenta.cap} capítulo(s), ${cuenta.pas} pasaje(s) que citan artículos.${BB.indice ? "" : " Cargando pasajes…"}</div>` +
+      res.slice(0, BB.tope).map(r => {
+        if (r.tipo === "libro") return `<div class="bb-res"><b>📚 ${resaltar(r.l.titulo, terms)}</b> <span class="meta">${esc(r.l.autor || "")}</span> <button class="btn" data-bb-libro="${esc(r.l.id)}">Ver libro</button></div>`;
+        if (r.tipo === "cap") return `<div class="bb-res"><div><b>${resaltar(r.c[2], terms)}</b></div><div class="meta">${esc(etqLibro(r.l))}</div><div class="nv-enl">${abrirLibroBtn(r.l, r.c[0], r.c[1])}<button class="btn" data-bb-libro="${esc(r.l.id)}">Ver libro</button></div></div>`;
+        const [n, p] = r.k.split(":"); const a = S.datos[n]?.articulos?.find(x => x.idParte === p);
+        return `<div class="bb-res"><div>${resaltar(r.e[3], terms)}</div><div class="meta">${esc(etqLibro(r.l))} · ${r.e[4]} página(s)</div>
+          <div class="nv-enl">${abrirLibroBtn(r.l, r.e[1][0], r.e[2][0])}<button class="nv-art" data-nv-art="${n}:${p}">${esc((S.normas.find(x => String(x.idNorma) === n)?.corto || "") + " " + (a ? (a.etiqueta || a.nombre).replace("Art.", "art.") : "artículo"))}</button></div></div>`;
+      }).join("") + (res.length > BB.tope ? `<div class="fila"><button class="btn" data-bb-mas>Ver más</button></div>` : "") +
+      `<div class="fila" style="justify-content:flex-start"><button class="btn" data-bb-ia>✨ Preguntar a la IA sobre «${esc(q)}»</button></div>`;
+  } else {
+    const grupos = {};
+    for (const l of libros) (grupos[l.norma || ""] ||= []).push(l);
+    cuerpo = Object.entries(grupos).sort((a, b) => b[1].length - a[1].length).map(([n, ls]) => `<div class="bb-grupo">${esc(S.normas.find(x => String(x.idNorma) === n)?.nombre || "Varios / sin código principal")} (${ls.length})</div>` +
+      ls.sort((a, b) => (b.citas || 0) - (a.citas || 0)).map(l => `<div class="bb-libro"><h4>${esc(l.titulo)}</h4><div class="meta">${esc(l.autor || "")}${l.paginas ? ` · ${l.paginas} págs.` : ""} · comenta ${l.articulos || 0} artículos${l.extranjero ? " · derecho extranjero" : ""}</div>
+        <div class="nv-enl"><button class="btn" data-bb-libro="${esc(l.id)}">Ver índice y artículos</button>${l.apple ? `<a class="btn" href="ibooks://assetid/${esc(l.apple)}">📖 Abrir</a>` : ""}</div></div>`).join("")).join("");
+  }
+  $("#vista").innerHTML = `<h2 style="margin:0 0 4px">📚 Mi doctrina</h2>
+    <div class="meta" style="margin-bottom:10px">${F.libros.length} libros. Busca en títulos, autores, capítulos y en los pasajes donde tus libros comentan artículos; cada resultado abre el libro en la página.</div>
+    <div class="bb-barra"><input type="search" id="bb-q" placeholder="Buscar (ej. carga de la prueba, tutela laboral, nulidad de derecho público)…" value="${esc(BB.q)}">
+      <select id="bb-norma"><option value="">Todos los códigos</option>${normas.map(n => `<option value="${n.idNorma}" ${BB.norma === String(n.idNorma) ? "selected" : ""}>${esc(n.nombre)}</option>`).join("")}</select></div>${cuerpo}`;
+  const inp = $("#bb-q");
+  inp.oninput = () => { BB.q = inp.value; BB.tope = 30; BB.libroAbierto = null; clearTimeout(BB.t); BB.t = setTimeout(() => { renderBiblioteca(); const i = $("#bb-q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
+  $("#bb-norma").onchange = e => { BB.norma = e.target.value; BB.tope = 30; renderBiblioteca(); };
+  if (!BB.indice && BB.cargandoIdx) BB.cargandoIdx.then(() => S.tab === "biblioteca" && q.length >= 3 && renderBiblioteca());
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-biblioteca],[data-bb-libro],[data-bb-volver],[data-bb-mas],[data-bb-ia]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); const d = t.dataset;
+  if (d.biblioteca !== undefined){ S.tab = "biblioteca"; $("#indice").classList.remove("abierto"); history.replaceState(null, "", "#tab=biblioteca"); datosBiblioteca(); return render(); }
+  if (d.bbLibro){ BB.libroAbierto = d.bbLibro; renderBiblioteca(); scrollTo(0, 0); return; }
+  if (d.bbVolver !== undefined){ BB.libroAbierto = null; return renderBiblioteca(); }
+  if (d.bbMas !== undefined){ BB.tope += 30; return renderBiblioteca(); }
+  if (d.bbIa !== undefined){ abrirIA(); setTimeout(() => { const i = document.querySelector("#modal textarea, #modal input[type=search], #modal input[type=text]"); if (i){ i.value = `¿Qué dice mi doctrina sobre ${BB.q.trim()}?`; i.focus(); } }, 50); }
+}, true);
+
 
 /* ---------- Novedades: modificaciones, jurisprudencia administrativa y TC (data/novedades.json) ---------- */
 const NV = {datos: null, filtro: "todo", q: "", tope: 40};
