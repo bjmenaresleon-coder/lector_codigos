@@ -161,6 +161,18 @@ mark.ia{outline:1px dashed rgba(91,110,168,.55)}
 .nota .ia-tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:#ece9fb;color:#5140a8;margin-left:6px}
 .def-i{margin:6px 0;padding-left:10px;border-left:3px solid var(--line,#dde3ec)}
 .ind-herr{margin:0 0 8px;gap:6px}
+#visor{position:fixed;inset:0;z-index:80;background:#3a3d44;display:flex;flex-direction:column}
+#visor[hidden]{display:none}
+.vs-barra{display:flex;align-items:center;gap:6px;padding:8px 10px calc(8px);background:var(--navy);color:#fff;flex-wrap:wrap}
+.vs-barra .btn{background:rgba(255,255,255,.14);color:#fff;border-color:transparent;min-width:38px;justify-content:center}
+.vs-barra input{width:64px;height:34px;border-radius:8px;border:0;text-align:center;font:inherit}
+.vs-tit{flex:1;min-width:120px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-hoja{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;text-align:center;padding:12px 0 40px}
+.vs-hoja canvas{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35);max-width:none}
+.vs-msg{color:#fff;padding:40px 20px;text-align:center}
+.vs-buscar[hidden]{display:none}.vs-buscar{display:flex;gap:6px;padding:6px 10px;background:#2b2e35}.vs-buscar input{flex:1;height:34px;border-radius:8px;border:0;padding:0 10px;font:inherit}
+.vs-hits{max-height:30vh;overflow:auto;background:#fff;color:#222;font-size:13.5px}.vs-hits a{display:block;padding:7px 12px;border-bottom:1px solid #eee;color:#222;text-decoration:none}
+.vs-hits mark{background:#ffe066}
 .bb-libro{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
 .bb-libro h4{margin:0 0 2px;font-size:15.5px;color:var(--navy)}.bb-res{padding:9px 2px;border-bottom:1px solid var(--line)}
 .bb-res mark{background:#fff0a8;padding:0 1px}.bb-grupo{margin:16px 0 6px;font-weight:700;color:var(--navy)}
@@ -330,6 +342,7 @@ body.con-doble main{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr)}
   <aside id="indice"></aside>
   <section id="vista"></section>
   <section id="doble" hidden aria-label="Vista doble"></section>
+  <div id="visor" hidden role="dialog" aria-label="Lector de libros"></div>
 </main>
 
 <div id="barra">
@@ -363,13 +376,13 @@ const uid = () => "n" + Date.now().toString(36) + Math.random().toString(36).sli
 function b64aTexto(b64){ const bin = atob(b64.replace(/\n/g,"")); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
 function textoAb64(t){ const bytes = new TextEncoder().encode(t); let bin=""; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); }
 async function gh(ruta, opts={}){
-  const {usuario, repo, rama, token} = S.cfg;
-  const url = `https://api.github.com/repos/${usuario}/${repo}/contents/${ruta}` + (opts.method ? "" : `?ref=${rama}&t=${Date.now()}`);
+  const {usuario, token} = S.cfg, repo = opts.repo || S.cfg.repo, rama = opts.rama || S.cfg.rama;
+  const url = `https://api.github.com/repos/${usuario}/${repo}/contents/${ruta}` + (opts.method ? "" : `?ref=${rama}` + (opts.binario ? "" : `&t=${Date.now()}`));
   const r = await fetch(url, {method: opts.method||"GET", body: opts.body,
-    headers: {"Authorization": `Bearer ${token}`, "Accept": opts.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json"}});
+    headers: {"Authorization": `Bearer ${token}`, "Accept": opts.raw || opts.binario ? "application/vnd.github.raw+json" : "application/vnd.github+json"}});
   if (r.status === 404 && opts.permitir404) return null;
   if (!r.ok) { const e = new Error(`GitHub ${r.status}`); e.status = r.status; throw e; }
-  return opts.raw ? r.text() : r.json();
+  return opts.binario ? r.arrayBuffer() : opts.raw ? r.text() : r.json();
 }
 // Lee un JSON del repositorio con su sha. La API de contenidos no trae el contenido de archivos de más de 1 MB:
 // en ese caso se pide el blob (hasta 100 MB).
@@ -1202,7 +1215,7 @@ function itemLibro(e){
     <div class="meta">${esc(paginasTexto(e))}${e[2].some(x => !x) ? " · *página del PDF" : ""}${l.escaneado ? " · texto reconocido de escaneo" : ""}</div>
     <div class="adm-r" style="font-size:14px;color:var(--muted)">${esc(e[3])}</div>
     <div class="fila fila-libro" style="justify-content:flex-start;margin-top:6px">
-      ${l.apple ? `<a class="btn pri" href="ibooks://assetid/${esc(l.apple)}" data-abrir-libro="${esc(e[2][0] ? "p. " + e[2][0] : "p. " + e[1][0] + " del PDF")}" title="Abrir en la app Libros">📖 Abrir</a>` : ""}
+      ${linkLibro(l, e[1][0], e[2][0], "btn pri", "📖 Abrir")}
       <span class="ir-pag" title="Página donde se cita este artículo">ir a ${e[2][0] ? "p. " + esc(e[2][0]) : "p. " + esc(e[1][0]) + " del PDF"}</span>
       <button class="btn" data-citar-libro="${esc(e[0])}" data-k="${esc(JSON.stringify([e[1][0], e[2][0]]))}">Copiar cita</button>
       <button class="btn" data-carpeta-libro="${esc(JSON.stringify([e[0], e[1][0], e[2][0] || "", (e[3] || "").slice(0, 200)]))}" title="Agregar a carpeta">📁</button>
@@ -1618,6 +1631,14 @@ function cargarTemas(){
     .then(t => { IA.temas = t ? JSON.parse(t) : {}; }).catch(() => { IA.temas = {}; });
 }
 const etqLibro = l => `${l.autor ? l.autor + ", " : ""}${l.titulo}`;
+// Enlace a un libro en una página: visor integrado si el PDF está en tu biblioteca privada; si no, Apple Books
+function linkLibro(l, pdf, imp, cls, html, html_ya = false){
+  if (!l) return "";
+  const h = html_ya ? html : esc(html);
+  if (l.pdf) return `<a class="${cls}" href="#" data-visor="${esc(l.id)}|${pdf || 1}" title="Abrir el libro en ${esc(etqPag(pdf, imp))}">${h}</a>`;
+  if (l.apple) return `<a class="${cls}" href="ibooks://assetid/${esc(l.apple)}" data-abrir-libro="${esc(etqPag(pdf, imp))}" title="Abrir en la app Libros">${h}</a>`;
+  return "";
+}
 const etqPag = (pdf, imp) => imp ? `p. ${imp}` : `p. ${pdf} del PDF`;
 // Reúne doctrina para la IA: libros que comentan los artículos encontrados y capítulos cuyo título calza con la pregunta
 function doctrinaParaIA(top, terminos, ids){
@@ -1717,7 +1738,7 @@ async function abrirAdmEnlace(id){
 }
 function enlaceDoct(d){
   const txt = `📖 ${esc(d.etiqueta)}`;
-  return d.l.apple ? `<a class="ref-doct" href="ibooks://assetid/${esc(d.l.apple)}" data-abrir-libro="${esc(etqPag(d.pdf, d.imp))}" title="Abrir en Libros">${txt}</a>` : `<span class="ref-doct">${txt}</span>`;
+  return linkLibro(d.l, d.pdf, d.imp, "ref-doct", txt, true) || `<span class="ref-doct">${txt}</span>`;
 }
 async function preguntarIA(q, alcance){
   if (!q) return;
@@ -1760,6 +1781,24 @@ async function preguntarIA(q, alcance){
     const termIA = [...new Set((plan.terminos || []).map(sinTil).filter(x => x.length > 3 && !VACIAS.has(x)))];
     const termD = termIA.length ? termIA : terminos.filter(x => !VACIAS.has(x));
     const doct = doctrinaParaIA(top, termD, ids);
+    // texto real de los libros (biblioteca privada): pasajes de las páginas más relevantes
+    if (F.libros?.some(l => l.texto) && termD.length){
+      estado("Leyendo los pasajes de tus libros…");
+      try {
+        const cand = [...new Set([...doct.map(d => d.l.id), ...Object.keys(TX.pags)])].map(libroPorId).filter(l => l?.texto).slice(0, 14);
+        const pts = t => { const s0 = sinTil(t); return termD.reduce((a, x) => a + (s0.includes(x) ? (x.includes(" ") ? 3 : 1) : 0), 0); };
+        const pags = [];
+        for (const l of cand){ const ps = await textoLibro(l.id).catch(() => null); if (!ps) continue; ps.forEach((t, i) => { const p = pts(t); if (p >= Math.min(2, termD.length)) pags.push({l, i, p, t}); }); }
+        pags.sort((a, b) => b.p - a.p);
+        const porLibro = {};
+        for (const x of pags){
+          if ((porLibro[x.l.id] = (porLibro[x.l.id] || 0) + 1) > 2 || doct.length >= 36) continue;
+          const frag = fragmento(x.t, termD, 1100);
+          doct.push({id: "L" + (doct.length + 1), l: x.l, pdf: x.i + 1, imp: null, motivo: `texto de la página: «${frag}»`, etiqueta: `${etqLibro(x.l)}, ${etqPag(x.i + 1, null)}`});
+          if (Object.values(porLibro).reduce((a, b) => a + b, 0) >= 8) break;
+        }
+      } catch (e){ console.warn(e); }
+    }
     estado("Revisando dictámenes, oficios y tus notas…");
     const adm = await adminParaIA(top, termD, ids), propias = propiasParaIA(top);
     if (!top.length && !doct.length && !adm.length){ res.innerHTML = `<div class="aviso" style="margin-top:12px">No encontré artículos relacionados. Prueba con otras palabras o busca en todos tus códigos.</div>`; return; }
@@ -1767,9 +1806,9 @@ async function preguntarIA(q, alcance){
     const contexto = top.map(c => `[[${c.k}]] ${etqArt(c.n, c.a.idParte)}\n${c.a.texto.slice(0, 1800)}`).join("\n\n---\n\n")
       + (adm.length ? "\n\n=== Jurisprudencia administrativa (Dirección del Trabajo / SII) ===\n" + adm.map(d => { const [src, tipo, numero, fecha, materias, , af] = F.cat[d.id]; return `[[${d.ref}]] ${src === "dt" ? "DT" : "SII"} ${tipo} ${numero} (${fecha})${af?.length ? " [posiblemente reconsiderado o dejado sin efecto]" : ""} — ${d.motivo}. Materias: ${materias}.${d.doc?.resumen ? " Resumen: " + d.doc.resumen.slice(0, 550) : ""}`; }).join("\n") : "")
       + (propias.length ? "\n\n=== Notas y fichas propias de la usuaria ===\n" + propias.map(x => `[[${x.ref}]] sobre ${etqArt(x.n, x.p)}: ${x.texto}`).join("\n") : "")
-      + (doct.length ? "\n\n=== Doctrina disponible en la biblioteca de la usuaria (solo libro, página y referencia breve) ===\n" + doct.map(d => `[[${d.id}]] ${d.etiqueta} — ${d.motivo}`).join("\n") : "");
+      + (doct.length ? "\n\n=== Doctrina de la biblioteca de la usuaria (libro, página y referencia; cuando dice «texto de la página», es el texto real del libro y puedes basarte en él citándolo) ===\n" + doct.map(d => `[[${d.id}]] ${d.etiqueta} — ${d.motivo}`).join("\n") : "");
     const t2 = await llamarClaude(
-      "Eres un asistente jurídico chileno. Responde en español, claro y breve (máximo 250 palabras), usando ÚNICAMENTE los artículos entregados, que son el texto vigente según la BCN. Cita cada artículo que uses escribiendo su identificador exacto entre dobles corchetes, por ejemplo [[172986:1234]]. No inventes artículos, leyes, libros ni jurisprudencia. Si los artículos entregados no bastan para responder, dilo y sugiere qué buscar. Después, en una línea que empiece con 'Más relevantes:', lista los 3 a 6 identificadores de artículos más útiles. Si se entrega doctrina, termina con una sección que empiece con 'Doctrina sugerida:' con 2 a 6 referencias de esa lista (cada una con su identificador [[L…]] y media línea de por qué sirve), ordenadas por utilidad; omite las que no tengan relación con la pregunta. Si se entregan dictámenes u oficios ([[A…]]), agrega antes de la doctrina una sección 'Jurisprudencia administrativa:' con los 2 a 5 más pertinentes (identificador y media línea), advirtiendo cuando estén marcados como posiblemente reconsiderados. Si hay notas o fichas propias de la usuaria ([[N…]]) relacionadas, menciónalas donde corresponda con su identificador.",
+      "Eres un asistente jurídico chileno. Responde en español, claro y breve (máximo 250 palabras), usando ÚNICAMENTE los artículos entregados, que son el texto vigente según la BCN. Cita cada artículo que uses escribiendo su identificador exacto entre dobles corchetes, por ejemplo [[172986:1234]]. No inventes artículos, leyes, libros ni jurisprudencia. Si los artículos entregados no bastan para responder, dilo y sugiere qué buscar. Después, en una línea que empiece con 'Más relevantes:', lista los 3 a 6 identificadores de artículos más útiles. Si se entrega doctrina, termina con una sección que empiece con 'Doctrina sugerida:' con 2 a 6 referencias de esa lista (cada una con su identificador [[L…]] y media línea de por qué sirve), ordenadas por utilidad; omite las que no tengan relación con la pregunta. Cuando una referencia de doctrina trae el «texto de la página», puedes usar lo que ese texto dice en tu respuesta (atribuyéndolo al autor con su identificador [[L…]]), pero no le atribuyas nada que el texto no diga. Si se entregan dictámenes u oficios ([[A…]]), agrega antes de la doctrina una sección 'Jurisprudencia administrativa:' con los 2 a 5 más pertinentes (identificador y media línea), advirtiendo cuando estén marcados como posiblemente reconsiderados. Si hay notas o fichas propias de la usuaria ([[N…]]) relacionadas, menciónalas donde corresponda con su identificador.",
       `Pregunta: ${q}\n\nArtículos:\n\n${contexto}`, 2000);
     const validos = new Map(top.map(c => [c.k, c])), dPorId = new Map(doct.map(d => [d.id, d])), aPorRef = new Map(adm.map(d => [d.ref, d])), nPorRef = new Map(propias.map(x => [x.ref, x]));
     const enlazar = h => h.replace(/\[\[(A\d+)\]\]/g, (m, r) => aPorRef.has(r) ? enlaceAdmIA(aPorRef.get(r).id) : "")
@@ -1912,6 +1951,213 @@ document.addEventListener("click", async e => {
 });
 $("#btn-plazos").addEventListener("click", abrirPlazos);
 
+
+/* ---------- Biblioteca privada en línea: visor de PDF, texto completo de los libros ---------- */
+// Los PDF y su texto están en tu repositorio privado `biblioteca-doctrina` (pdf/<id>.pdf, texto/<id>.json.gz).
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+// Los libros viven en la rama «biblioteca» de tu repositorio privado (la revisión diaria no la descarga)
+const repoLibros = () => S.cfg?.repoLibros || S.cfg?.repo;
+const ramaLibros = () => S.cfg?.ramaLibros || "biblioteca";
+const TX = {pags: {}, cargando: {}};
+const VS = {doc: null, lid: null, pag: 1, zoom: 0, tarea: null};
+let _pdfjs;
+async function pdfjs(){
+  if (_pdfjs) return _pdfjs;
+  _pdfjs = await import(PDFJS + "pdf.min.mjs");
+  _pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
+  return _pdfjs;
+}
+async function archivoBiblioteca(ruta){
+  // se guarda en el navegador para no descargarlo de nuevo
+  let cache = null; try { cache = await caches.open("mc-biblioteca"); } catch {}
+  const clave = `https://biblioteca.local/${repoLibros()}/${ramaLibros()}/${ruta}`;
+  if (cache){ const r = await cache.match(clave); if (r) return r.arrayBuffer(); }
+  const buf = await gh(ruta, {repo: repoLibros(), rama: ramaLibros(), binario: true});
+  if (cache) try { await cache.put(clave, new Response(buf)); } catch {}
+  return buf;
+}
+async function textoLibro(lid){
+  if (TX.pags[lid]) return TX.pags[lid];
+  return TX.cargando[lid] ||= (async () => {
+    const buf = await archivoBiblioteca(`texto/${lid}.json.gz`);
+    const st = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return TX.pags[lid] = JSON.parse(await new Response(st).text());
+  })().catch(e => { delete TX.cargando[lid]; throw e; });
+}
+async function abrirVisor(lid, pag){
+  const l = libroPorId(lid); if (!l?.pdf) return;
+  const v = $("#visor"); v.hidden = false; document.body.style.overflow = "hidden";
+  history.pushState({visor: 1}, "");
+  v.innerHTML = `<div class="vs-barra">
+      <button class="btn" data-vs="cerrar" aria-label="Cerrar">✕</button>
+      <span class="vs-tit">${esc(etqLibro(l))}</span>
+      <button class="btn" data-vs="ant" aria-label="Página anterior">‹</button>
+      <input id="vs-pag" inputmode="numeric" value="${pag}" aria-label="Página del PDF"><span id="vs-tot" style="font-size:13px"></span>
+      <button class="btn" data-vs="sig" aria-label="Página siguiente">›</button>
+      <button class="btn" data-vs="menos" aria-label="Alejar">−</button><button class="btn" data-vs="mas" aria-label="Acercar">＋</button>
+      <button class="btn" data-vs="buscar" aria-label="Buscar en el libro">🔎</button>
+      <button class="btn" data-vs="copiar" title="Copiar el texto de esta página">Copiar</button>
+      ${l.apple ? `<a class="btn" href="ibooks://assetid/${esc(l.apple)}" title="Abrir en la app Libros">Libros</a>` : ""}
+    </div><div class="vs-buscar" id="vs-bus" hidden><input id="vs-q" type="search" placeholder="Buscar en este libro…"><button class="btn" data-vs="cerrar-bus">✕</button></div><div class="vs-hits" id="vs-hits"></div>
+    <div class="vs-hoja" id="vs-hoja"><div class="vs-msg">Abriendo el libro… (la primera vez se descarga; después queda guardado en este dispositivo)</div></div>`;
+  try {
+    if (VS.lid !== lid){
+      const [lib, buf] = await Promise.all([pdfjs(), archivoBiblioteca(l.pdf)]);
+      VS.doc = await lib.getDocument({data: new Uint8Array(buf)}).promise; VS.lid = lid; VS.zoom = 0;
+    }
+    $("#vs-tot").textContent = `/ ${VS.doc.numPages}`;
+    await paginaVisor(Math.min(Math.max(1, Number(pag) || 1), VS.doc.numPages));
+  } catch (e){
+    console.warn(e);
+    $("#vs-hoja").innerHTML = `<div class="vs-msg">No pude abrir el libro (${esc(e.message || e)}). Revisa tu conexión; si persiste, avísame.${l.apple ? `<br><br><a class="btn" href="ibooks://assetid/${esc(l.apple)}">Abrir en la app Libros</a>` : ""}</div>`;
+  }
+}
+async function paginaVisor(n){
+  if (!VS.doc) return;
+  VS.pag = n; $("#vs-pag").value = n;
+  const page = await VS.doc.getPage(n), hoja = $("#vs-hoja");
+  const ancho = Math.min(hoja.clientWidth - 16, 1100), base = page.getViewport({scale: 1});
+  const escala = (ancho / base.width) * Math.pow(1.25, VS.zoom), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const vp = page.getViewport({scale: escala * dpr});
+  const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+  c.style.width = (vp.width / dpr) + "px"; c.style.height = (vp.height / dpr) + "px";
+  VS.tarea?.cancel?.();
+  VS.tarea = page.render({canvasContext: c.getContext("2d"), viewport: vp});
+  try { await VS.tarea.promise; } catch { return; }
+  hoja.innerHTML = ""; hoja.appendChild(c); hoja.scrollTop = 0;
+}
+function cerrarVisor(){ $("#visor").hidden = true; document.body.style.overflow = ""; }
+addEventListener("popstate", () => { if (!$("#visor").hidden) cerrarVisor(); });
+document.addEventListener("click", async e => {
+  const a = e.target.closest("[data-visor]");
+  if (a){ e.preventDefault(); e.stopPropagation(); const [lid, p] = a.dataset.visor.split("|"); abrirVisor(lid, p); return; }
+  const b = e.target.closest("[data-vs]"); if (!b) return;
+  const acc = b.dataset.vs;
+  if (acc === "cerrar"){ history.back(); return; }
+  if (acc === "ant" && VS.pag > 1) paginaVisor(VS.pag - 1);
+  if (acc === "sig" && VS.pag < VS.doc?.numPages) paginaVisor(VS.pag + 1);
+  if (acc === "mas" || acc === "menos"){ VS.zoom += acc === "mas" ? 1 : -1; VS.zoom = Math.max(-3, Math.min(6, VS.zoom)); paginaVisor(VS.pag); }
+  if (acc === "buscar"){ $("#vs-bus").hidden = false; $("#vs-q").focus(); }
+  if (acc === "cerrar-bus"){ $("#vs-bus").hidden = true; $("#vs-hits").innerHTML = ""; }
+  if (acc === "copiar"){
+    try { const t = (await textoLibro(VS.lid))[VS.pag - 1] || ""; const l = libroPorId(VS.lid);
+      copiar(`${t.trim()}\n(${etqLibro(l)}, p. ${VS.pag} del PDF)`, "Texto de la página copiado"); } catch { toast("No hay texto para esta página"); }
+  }
+});
+document.addEventListener("change", e => { if (e.target.id === "vs-pag"){ const n = parseInt(e.target.value, 10); if (n >= 1 && n <= VS.doc?.numPages) paginaVisor(n); } });
+document.addEventListener("keydown", e => {
+  if ($("#visor").hidden || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight" && VS.pag < VS.doc?.numPages) paginaVisor(VS.pag + 1);
+  if (e.key === "ArrowLeft" && VS.pag > 1) paginaVisor(VS.pag - 1);
+  if (e.key === "Escape") history.back();
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "vs-q") return;
+  clearTimeout(VS.tb); VS.tb = setTimeout(async () => {
+    const q = e.target.value.trim(), terms = sinTil(q).split(/\s+/).filter(x => x.length > 1);
+    if (q.length < 3){ $("#vs-hits").innerHTML = ""; return; }
+    const pags = await textoLibro(VS.lid).catch(() => []);
+    const hits = []; pags.forEach((t, i) => { const s0 = sinTil(t); if (terms.every(x => s0.includes(x))) hits.push([i + 1, fragmento(t, terms)]); });
+    $("#vs-hits").innerHTML = hits.length ? hits.slice(0, 80).map(([n, f]) => `<a href="#" data-vs-ir="${n}"><b>p. ${n}</b> · ${resaltar(f, terms)}</a>`).join("") : `<a>Sin resultados</a>`;
+  }, 300);
+});
+document.addEventListener("click", e => { const a = e.target.closest("[data-vs-ir]"); if (a){ e.preventDefault(); paginaVisor(Number(a.dataset.vsIr)); } });
+function fragmento(t, terms, largo = 220){
+  t = t.replace(/\s+/g, " "); const s0 = sinTil(t); let i = -1;
+  for (const x of terms){ i = s0.indexOf(x); if (i >= 0) break; }
+  i = Math.max(0, i - largo / 2);
+  return (i > 0 ? "…" : "") + t.slice(i, i + largo).replace(/\s+/g, " ").trim() + "…";
+}
+// Busca en el texto completo de varios libros (se descargan una vez y quedan guardados)
+// palabras vacías que no se exigen en la búsqueda
+const VACIAS_TC = new Set(["de", "la", "el", "los", "las", "del", "en", "y", "a", "que", "por", "con", "para", "un", "una", "al", "se", "su", "o"]);
+async function buscarTextoCompleto(libros, terms, alAvanzar, frase = ""){
+  const res = []; let k = 0;
+  const req = terms.filter(x => !VACIAS_TC.has(x)), fr = sinTil(frase).replace(/\s+/g, " ").trim();
+  for (const l of libros){
+    k++; if (!l.texto) continue;
+    let pags; try { pags = await textoLibro(l.id); } catch { continue; }
+    pags.forEach((t, i) => {
+      const s0 = sinTil(t).replace(/\s+/g, " "); if (!(req.length ? req : terms).every(x => s0.includes(x))) return;
+      const nf = fr && fr.includes(" ") ? s0.split(fr).length - 1 : 0;
+      const n = nf * 10 + req.reduce((a, x) => a + s0.split(x).length - 1, 0);
+      res.push({l, pag: i + 1, n, nf, frag: fragmento(t, nf ? [fr] : req.length ? req : terms)});
+    });
+    alAvanzar?.(k, libros.length);
+  }
+  return res.sort((a, b) => b.n - a.n);
+}
+
+
+// Agregar un libro: se sube el PDF y su texto a tu biblioteca privada, y el texto a codigos-bcn para indexar las citas
+function bufAb64(buf){
+  return new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = mal; fr.readAsDataURL(new Blob([buf])); });
+}
+async function gzipTexto(txt){
+  const st = new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Response(st).arrayBuffer();
+}
+async function subirLibro(){
+  if (S.demo) return toast("En la demostración no se suben libros");
+  const normas = S.normas.map(n => `<option value="${n.idNorma}">${esc(n.nombre)}</option>`).join("");
+  $("#modal").innerHTML = `<h4>＋ Agregar libro a tu biblioteca</h4>
+    <div class="form">
+      <label>Archivo PDF (hasta 95 MB)</label><input type="file" id="sl-f" accept="application/pdf,.pdf">
+      <label>Título</label><input id="sl-t"><label>Autor</label><input id="sl-a">
+      <label>Código o ley principal (para las citas que no lo dicen)</label><select id="sl-n"><option value="">Detectar automáticamente</option>${normas}</select>
+    </div>
+    <div class="meta" style="margin-top:8px">Se guarda en tu biblioteca privada (rama «${esc(ramaLibros())}» de tu repositorio). En unos minutos sus citas aparecerán en la doctrina de cada artículo.</div>
+    <div id="sl-est" class="meta" style="margin-top:8px"></div>
+    <div class="fila"><button class="btn" id="sl-cancelar">Cancelar</button><button class="btn pri" id="sl-ok">Subir</button></div>`;
+  $("#fondo").style.display = "flex"; $("#sl-cancelar").onclick = cerrarModal;
+  $("#sl-f").onchange = e => { const f = e.target.files[0]; if (f && !$("#sl-t").value) $("#sl-t").value = f.name.replace(/\.pdf$/i, "").replace(/[-_]+/g, " ").replace(/^\d{5,}\s*/, ""); };
+  $("#sl-ok").onclick = async () => {
+    const f = $("#sl-f").files[0], est = m => $("#sl-est").textContent = m;
+    if (!f) return est("Elige un PDF.");
+    if (f.size > 95e6) return est("El archivo supera 95 MB. Comprímelo (por ejemplo, en Vista Previa: Archivo › Exportar › Filtro de cuarzo «Reducir tamaño») y vuelve a intentarlo.");
+    $("#sl-ok").disabled = true;
+    try {
+      const buf = await f.arrayBuffer();
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(f.name + f.size));
+      const lid = "u" + [...new Uint8Array(h)].slice(0, 5).map(b => b.toString(16).padStart(2, "0")).join("");
+      est("Leyendo el texto del libro…");
+      const lib = await pdfjs(), doc = await lib.getDocument({data: new Uint8Array(buf.slice(0))}).promise, pags = [];
+      for (let i = 1; i <= doc.numPages; i++){
+        const tc = await (await doc.getPage(i)).getTextContent();
+        pags.push(tc.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").trim());
+        if (i % 20 === 0) est(`Leyendo el texto del libro… página ${i} de ${doc.numPages}`);
+      }
+      const conTexto = pags.filter(p => p.length > 150).length;
+      const gz = await gzipTexto(JSON.stringify(pags));
+      const put = async (ruta, contenido, opts = {}) => {
+        let sha; try { sha = (await gh(ruta, {...opts, permitir404: true}))?.sha; } catch {}
+        return gh(ruta, {...opts, method: "PUT", body: JSON.stringify({message: `Libro: ${$("#sl-t").value}`, branch: opts.rama || S.cfg.rama, content: contenido, ...(sha ? {sha} : {})})});
+      };
+      est("Subiendo el PDF a tu biblioteca privada… (puede tardar unos minutos)");
+      await put(`pdf/${lid}.pdf`, await bufAb64(buf), {repo: repoLibros(), rama: ramaLibros()});
+      est("Guardando el texto…");
+      const gz64 = await bufAb64(gz);
+      await put(`texto/${lid}.json.gz`, gz64, {repo: repoLibros(), rama: ramaLibros()});
+      await put(`data/doctrina/pendientes/${lid}.json.gz`, gz64);
+      est("Registrando el libro…");
+      const j = await leerConSha("data/doctrina/libros.json");
+      const libros = j.datos.filter(l => l.id !== lid);
+      libros.push({id: lid, archivo: f.name, titulo: $("#sl-t").value.trim() || f.name, autor: $("#sl-a").value.trim(), anio: "", editorial: "",
+        norma: $("#sl-n").value || null, paginas: pags.length, escaneado: conTexto < pags.length * 0.4, citas: 0, articulos: 0,
+        pdf: `pdf/${lid}.pdf`, texto: true, pendiente: true});
+      libros.sort((a, b) => a.titulo.localeCompare(b.titulo));
+      const r = await gh("data/doctrina/libros.json", {method: "PUT", body: JSON.stringify({message: `Libro agregado: ${$("#sl-t").value}`, branch: S.cfg.rama, sha: j.sha, content: textoAb64(JSON.stringify(libros, null, 1) + "\n")})});
+      F.libros = libros; F.shaLibros = r.content.sha;
+      cerrarModal();
+      toast(conTexto < pags.length * 0.4 ? "Libro agregado. Parece escaneado: se puede leer, pero sin texto no se podrán buscar sus citas." : "Libro agregado. Sus citas a artículos aparecerán en unos minutos.");
+      if (S.tab === "biblioteca") renderBiblioteca();
+    } catch (e){
+      console.warn(e); $("#sl-ok").disabled = false;
+      est(`No se pudo subir (${e.message || e}). ${e.status === 404 || e.status === 403 ? `Revisa que tu token tenga permiso de escritura.` : ""}`);
+    }
+  };
+}
+
 /* ---------- Biblioteca de doctrina: buscador en tus libros (títulos, capítulos y pasajes indexados) ---------- */
 const BB = {q: "", norma: "", tope: 30, libroAbierto: null};
 async function datosBiblioteca(){
@@ -1930,7 +2176,7 @@ function resaltar(txt, terms){
   return h;
 }
 function abrirLibroBtn(l, pdf, imp){
-  return l.apple ? `<a class="btn pri" href="ibooks://assetid/${esc(l.apple)}" data-abrir-libro="${esc(etqPag(pdf, imp))}" title="Abrir en la app Libros">📖 ${esc(etqPag(pdf, imp))}</a>` : `<span class="meta">${esc(etqPag(pdf, imp))}</span>`;
+  return linkLibro(l, pdf, imp, "btn pri", "📖 " + esc(etqPag(pdf, imp)), true) || `<span class="meta">${esc(etqPag(pdf, imp))}</span>`;
 }
 function renderBiblioteca(){
   if (!F.libros || IA.temas === undefined){ $("#vista").innerHTML = `<div class="vacio">Cargando tu biblioteca…</div>`; datosBiblioteca().then(() => S.tab === "biblioteca" && renderBiblioteca()); return; }
@@ -1946,7 +2192,7 @@ function renderBiblioteca(){
     if (!BB.indice && BB.cargandoIdx) BB.cargandoIdx.then(() => S.tab === "biblioteca" && renderBiblioteca());
     cuerpo = `<button class="btn" data-bb-volver>‹ Volver a la biblioteca</button>
       <div class="bb-libro" style="margin-top:10px"><h4>${esc(l.titulo)}</h4><div class="meta">${esc([l.autor, l.editorial, l.anio].filter(Boolean).join(" · "))}${l.paginas ? ` · ${l.paginas} págs.` : ""}${l.escaneado ? " · escaneado (texto por OCR)" : ""}</div>
-      <div class="nv-enl">${l.apple ? `<a class="btn pri" href="ibooks://assetid/${esc(l.apple)}">📖 Abrir en Libros</a>` : ""}<button class="btn" data-editar-libro="${esc(l.id)}">Editar datos</button></div></div>
+      <div class="nv-enl">${linkLibro(l, 1, null, "btn pri", "📖 Leer")}${l.pdf && l.apple ? `<a class="btn" href="ibooks://assetid/${esc(l.apple)}">Abrir en Libros</a>` : ""}<button class="btn" data-editar-libro="${esc(l.id)}">Editar datos</button></div></div>
       ${arts.length ? `<div class="bb-grupo">Artículos que comenta (${arts.length >= 60 ? "60+" : arts.length})</div><div class="nv-enl">${arts.map(([k, e]) => { const [n, p] = k.split(":"); const a = S.datos[n]?.articulos?.find(x => x.idParte === p); return `<button class="nv-art" data-nv-art="${n}:${p}" title="${esc(e[3])}">${esc((S.normas.find(x => String(x.idNorma) === n)?.corto || "") + " " + (a ? (a.etiqueta || a.nombre).replace("Art.", "art.") : "artículo"))} · ${e[4]}</button>`; }).join("")}</div>` : ""}
       ${caps.length ? `<div class="bb-grupo">Índice del libro</div>${caps.slice(0, 400).map(c => `<div class="bb-res" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${esc(c[2])}</span>${abrirLibroBtn(l, c[0], c[1])}</div>`).join("")}` : `<div class="meta" style="margin-top:10px">Este libro no tiene índice de capítulos detectado.</div>`}`;
   } else if (q.length >= 3){
@@ -1962,7 +2208,16 @@ function renderBiblioteca(){
     }
     res.sort((a, b) => b.p - a.p);
     const cuenta = {libro: 0, cap: 0, pas: 0}; res.forEach(r => cuenta[r.tipo]++);
-    cuerpo = `<div class="meta" style="margin-bottom:8px">${res.length} resultado(s): ${cuenta.libro} libro(s), ${cuenta.cap} capítulo(s), ${cuenta.pas} pasaje(s) que citan artículos.${BB.indice ? "" : " Cargando pasajes…"}</div>` +
+    const conTexto = libros.filter(l => l.texto);
+    const tc = BB.tc && BB.tc.q === q && BB.tc.norma === BB.norma ? BB.tc : null;
+    const bloqueTC = !conTexto.length ? "" : `<div class="bb-grupo">Texto completo de los libros</div>` + (tc ? (tc.listo ?
+        `<div class="meta" style="margin-bottom:6px">${tc.res.length} página(s) con «${esc(q)}» en ${new Set(tc.res.map(r => r.l.id)).size} libro(s).</div>` +
+        tc.res.slice(0, BB.topeTC || 25).map(r => `<div class="bb-res"><div>${resaltar(r.frag, terms)}</div><div class="meta">${esc(etqLibro(r.l))} · p. ${r.pag} del PDF · ${r.n} coincidencia(s)</div><div class="nv-enl">${linkLibro(r.l, r.pag, null, "btn pri", "📖 Leer p. " + r.pag)}</div></div>`).join("") +
+        (tc.res.length > (BB.topeTC || 25) ? `<div class="fila"><button class="btn" data-bb-mas-tc>Ver más páginas</button></div>` : "")
+        : `<div class="meta">Buscando en el texto completo… ${tc.k || 0} de ${conTexto.length} libros (la primera vez se descargan, unos 30 MB en total; después queda guardado en este dispositivo).</div>`)
+      : `<div class="fila" style="justify-content:flex-start"><button class="btn pri" data-bb-tc>🔎 Buscar «${esc(q)}» en el texto completo de ${conTexto.length} libro(s)</button></div>`);
+    cuerpo = `<div class="meta" style="margin-bottom:8px">${res.length} resultado(s) en el índice: ${cuenta.libro} libro(s), ${cuenta.cap} capítulo(s), ${cuenta.pas} pasaje(s) que citan artículos.${BB.indice ? "" : " Cargando pasajes…"}</div>` + bloqueTC +
+      (res.length ? `<div class="bb-grupo">En el índice de capítulos y citas</div>` : "") +
       res.slice(0, BB.tope).map(r => {
         if (r.tipo === "libro") return `<div class="bb-res"><b>📚 ${resaltar(r.l.titulo, terms)}</b> <span class="meta">${esc(r.l.autor || "")}</span> <button class="btn" data-bb-libro="${esc(r.l.id)}">Ver libro</button></div>`;
         if (r.tipo === "cap") return `<div class="bb-res"><div><b>${resaltar(r.c[2], terms)}</b></div><div class="meta">${esc(etqLibro(r.l))}</div><div class="nv-enl">${abrirLibroBtn(r.l, r.c[0], r.c[1])}<button class="btn" data-bb-libro="${esc(r.l.id)}">Ver libro</button></div></div>`;
@@ -1976,10 +2231,11 @@ function renderBiblioteca(){
     for (const l of libros) (grupos[l.norma || ""] ||= []).push(l);
     cuerpo = Object.entries(grupos).sort((a, b) => b[1].length - a[1].length).map(([n, ls]) => `<div class="bb-grupo">${esc(S.normas.find(x => String(x.idNorma) === n)?.nombre || "Varios / sin código principal")} (${ls.length})</div>` +
       ls.sort((a, b) => (b.citas || 0) - (a.citas || 0)).map(l => `<div class="bb-libro"><h4>${esc(l.titulo)}</h4><div class="meta">${esc(l.autor || "")}${l.paginas ? ` · ${l.paginas} págs.` : ""} · comenta ${l.articulos || 0} artículos${l.extranjero ? " · derecho extranjero" : ""}</div>
-        <div class="nv-enl"><button class="btn" data-bb-libro="${esc(l.id)}">Ver índice y artículos</button>${l.apple ? `<a class="btn" href="ibooks://assetid/${esc(l.apple)}">📖 Abrir</a>` : ""}</div></div>`).join("")).join("");
+        <div class="nv-enl"><button class="btn" data-bb-libro="${esc(l.id)}">Ver índice y artículos</button>${linkLibro(l, 1, null, "btn", "📖 Leer")}</div></div>`).join("")).join("");
   }
   $("#vista").innerHTML = `<h2 style="margin:0 0 4px">📚 Mi doctrina</h2>
-    <div class="meta" style="margin-bottom:10px">${F.libros.length} libros. Busca en títulos, autores, capítulos y en los pasajes donde tus libros comentan artículos; cada resultado abre el libro en la página.</div>
+    <div class="meta" style="margin-bottom:10px">${F.libros.length} libros${F.libros.some(l => l.pdf) ? ` (${F.libros.filter(l => l.pdf).length} en tu biblioteca privada en línea)` : ""}. Busca en títulos, autores, capítulos, pasajes que comentan artículos y en el texto completo; cada resultado abre el libro en la página.</div>
+    <div class="fila" style="justify-content:flex-start;margin:0 0 10px"><button class="btn" data-bb-subir>＋ Agregar libro (PDF)</button></div>
     <div class="bb-barra"><input type="search" id="bb-q" placeholder="Buscar (ej. carga de la prueba, tutela laboral, nulidad de derecho público)…" value="${esc(BB.q)}">
       <select id="bb-norma"><option value="">Todos los códigos</option>${normas.map(n => `<option value="${n.idNorma}" ${BB.norma === String(n.idNorma) ? "selected" : ""}>${esc(n.nombre)}</option>`).join("")}</select></div>${cuerpo}`;
   const inp = $("#bb-q");
@@ -1988,12 +2244,23 @@ function renderBiblioteca(){
   if (!BB.indice && BB.cargandoIdx) BB.cargandoIdx.then(() => S.tab === "biblioteca" && q.length >= 3 && renderBiblioteca());
 }
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-biblioteca],[data-bb-libro],[data-bb-volver],[data-bb-mas],[data-bb-ia]"); if (!t) return;
+  const t = e.target.closest("[data-biblioteca],[data-bb-libro],[data-bb-volver],[data-bb-mas],[data-bb-ia],[data-bb-tc],[data-bb-mas-tc],[data-bb-subir]"); if (!t) return;
   e.preventDefault(); e.stopPropagation(); const d = t.dataset;
   if (d.biblioteca !== undefined){ S.tab = "biblioteca"; $("#indice").classList.remove("abierto"); history.replaceState(null, "", "#tab=biblioteca"); datosBiblioteca(); return render(); }
   if (d.bbLibro){ BB.libroAbierto = d.bbLibro; renderBiblioteca(); scrollTo(0, 0); return; }
   if (d.bbVolver !== undefined){ BB.libroAbierto = null; return renderBiblioteca(); }
   if (d.bbMas !== undefined){ BB.tope += 30; return renderBiblioteca(); }
+  if (d.bbMasTc !== undefined){ BB.topeTC = (BB.topeTC || 25) + 25; return renderBiblioteca(); }
+  if (d.bbSubir !== undefined) return subirLibro();
+  if (d.bbTc !== undefined){
+    const q = BB.q.trim(), terms = sinTil(q).split(/\s+/).filter(x => x.length > 1), norma = BB.norma;
+    const libros = F.libros.filter(l => l.texto && (!norma || String(l.norma) === norma));
+    const tc = BB.tc = {q, norma, k: 0, listo: false, res: []}; BB.topeTC = 25; renderBiblioteca();
+    let ult = 0;
+    buscarTextoCompleto(libros, terms, k => { tc.k = k; if (Date.now() - ult > 700 && BB.tc === tc){ ult = Date.now(); const st = scrollY; renderBiblioteca(); scrollTo(0, st); } }, q)
+      .then(res => { tc.res = res; tc.listo = true; if (BB.tc === tc && S.tab === "biblioteca"){ const st = scrollY; renderBiblioteca(); scrollTo(0, st); } });
+    return;
+  }
   if (d.bbIa !== undefined){ abrirIA(); setTimeout(() => { const i = document.querySelector("#modal textarea, #modal input[type=search], #modal input[type=text]"); if (i){ i.value = `¿Qué dice mi doctrina sobre ${BB.q.trim()}?`; i.focus(); } }, 50); }
 }, true);
 
