@@ -1180,6 +1180,7 @@ function panelFuente(a, tipo){
         (ent.length > tope ? `<div class="fila" style="justify-content:flex-start"><button class="btn" data-ver-mas="${k}lib" data-art-f="${a.idParte}">Ver los ${ent.length - tope} libros restantes</button></div>` : "") +
         `<div class="meta" style="margin:4px 0 10px">Índice automático de tu biblioteca: libro, páginas y una frase de contexto. Verifica en el libro antes de citar.</div>`
         : `<div class="meta" style="margin-bottom:8px">Ninguno de tus libros indexados cita este artículo.</div>`;
+      deLibros += `<div class="fila" style="justify-content:flex-start;margin:0 0 10px"><button class="btn" data-agregar-doct="${a.idParte}">＋ Agregar doctrina (indexada con IA)</button></div>`;
     }
   }
   if (tipo === "fallo"){
@@ -1635,7 +1636,7 @@ const etqLibro = l => `${l.autor ? l.autor + ", " : ""}${l.titulo}`;
 function linkLibro(l, pdf, imp, cls, html, html_ya = false){
   if (!l) return "";
   const h = html_ya ? html : esc(html);
-  if (l.pdf) return `<a class="${cls}" href="#" data-visor="${esc(l.id)}|${pdf || 1}" title="Abrir el libro en ${esc(etqPag(pdf, imp))}">${h}</a>`;
+  if (l.pdf || l.texto) return `<a class="${cls}" href="#" data-visor="${esc(l.id)}|${pdf || 1}" title="Abrir el libro en ${esc(etqPag(pdf, imp))}">${h}</a>`;
   if (l.apple) return `<a class="${cls}" href="ibooks://assetid/${esc(l.apple)}" data-abrir-libro="${esc(etqPag(pdf, imp))}" title="Abrir en la app Libros">${h}</a>`;
   return "";
 }
@@ -1995,7 +1996,7 @@ async function textoLibro(lid){
   })().catch(e => { delete TX.cargando[lid]; throw e; });
 }
 async function abrirVisor(lid, pag){
-  const l = libroPorId(lid); if (!l?.pdf) return;
+  const l = libroPorId(lid); if (!l?.pdf && !l?.texto) return;
   const v = $("#visor"); v.hidden = false; document.body.style.overflow = "hidden";
   history.pushState({visor: 1}, "");
   v.innerHTML = `<div class="vs-barra">
@@ -2011,7 +2012,12 @@ async function abrirVisor(lid, pag){
     </div><div class="vs-buscar" id="vs-bus" hidden><input id="vs-q" type="search" placeholder="Buscar en este libro…"><button class="btn" data-vs="cerrar-bus">✕</button></div><div class="vs-hits" id="vs-hits"></div>
     <div class="vs-hoja" id="vs-hoja"><div class="vs-msg">Abriendo el libro… (la primera vez se descarga; después queda guardado en este dispositivo)</div></div>`;
   try {
-    if (VS.lid !== lid){
+    if (!l.pdf){ // doctrina sin PDF (Word, texto pegado): se muestra el texto por "páginas"
+      VS.doc = null; VS.lid = lid; VS.pags = await textoLibro(lid);
+      $("#vs-tot").textContent = `/ ${VS.pags.length}`;
+      return paginaVisor(Math.min(Math.max(1, Number(pag) || 1), VS.pags.length));
+    }
+    if (VS.lid !== lid || !VS.doc){
       const [lib, buf] = await Promise.all([pdfjs(), archivoBiblioteca(l.pdf, (f, t) => { const m = $("#vs-hoja .vs-msg"); if (m) m.textContent = `Descargando el libro: ${Math.round(f * 100)}% de ${Math.round(t / 1e6)} MB (solo la primera vez; después queda guardado en este dispositivo)`; })]);
       VS.doc = await lib.getDocument({data: new Uint8Array(buf)}).promise; VS.lid = lid; VS.zoom = 0;
     }
@@ -2023,6 +2029,11 @@ async function abrirVisor(lid, pag){
   }
 }
 async function paginaVisor(n){
+  if (!VS.doc && VS.pags && !libroPorId(VS.lid)?.pdf){
+    VS.pag = n; $("#vs-pag").value = n;
+    $("#vs-hoja").innerHTML = `<div style="background:#fff;color:#222;max-width:760px;margin:0 auto;padding:28px 30px;text-align:left;font:${16 * Math.pow(1.15, VS.zoom)}px/1.6 var(--serif, Georgia, serif);white-space:pre-wrap;box-shadow:0 4px 18px rgba(0,0,0,.35)">${esc(VS.pags[n - 1] || "")}</div>`;
+    return;
+  }
   if (!VS.doc) return;
   VS.pag = n; $("#vs-pag").value = n;
   const page = await VS.doc.getPage(n), hoja = $("#vs-hoja");
@@ -2045,7 +2056,7 @@ document.addEventListener("click", async e => {
   const acc = b.dataset.vs;
   if (acc === "cerrar"){ history.back(); return; }
   if (acc === "ant" && VS.pag > 1) paginaVisor(VS.pag - 1);
-  if (acc === "sig" && VS.pag < VS.doc?.numPages) paginaVisor(VS.pag + 1);
+  if (acc === "sig" && VS.pag < totalVisor()) paginaVisor(VS.pag + 1);
   if (acc === "mas" || acc === "menos"){ VS.zoom += acc === "mas" ? 1 : -1; VS.zoom = Math.max(-3, Math.min(6, VS.zoom)); paginaVisor(VS.pag); }
   if (acc === "buscar"){ $("#vs-bus").hidden = false; $("#vs-q").focus(); }
   if (acc === "cerrar-bus"){ $("#vs-bus").hidden = true; $("#vs-hits").innerHTML = ""; }
@@ -2054,10 +2065,11 @@ document.addEventListener("click", async e => {
       copiar(`${t.trim()}\n(${etqLibro(l)}, p. ${VS.pag} del PDF)`, "Texto de la página copiado"); } catch { toast("No hay texto para esta página"); }
   }
 });
-document.addEventListener("change", e => { if (e.target.id === "vs-pag"){ const n = parseInt(e.target.value, 10); if (n >= 1 && n <= VS.doc?.numPages) paginaVisor(n); } });
+const totalVisor = () => VS.doc?.numPages || (libroPorId(VS.lid)?.pdf ? 0 : VS.pags?.length) || 0;
+document.addEventListener("change", e => { if (e.target.id === "vs-pag"){ const n = parseInt(e.target.value, 10); if (n >= 1 && n <= totalVisor()) paginaVisor(n); } });
 document.addEventListener("keydown", e => {
   if ($("#visor").hidden || e.target.tagName === "INPUT") return;
-  if (e.key === "ArrowRight" && VS.pag < VS.doc?.numPages) paginaVisor(VS.pag + 1);
+  if (e.key === "ArrowRight" && VS.pag < totalVisor()) paginaVisor(VS.pag + 1);
   if (e.key === "ArrowLeft" && VS.pag > 1) paginaVisor(VS.pag - 1);
   if (e.key === "Escape") history.back();
 });
@@ -2168,6 +2180,158 @@ async function subirLibro(){
   };
 }
 
+
+/* ---------- Agregar doctrina indexada con IA (PDF, Word, texto o pegado) ---------- */
+// Lee el texto, la IA propone ficha (título, autor, año, código), índice de capítulos, resumen y artículos que comenta;
+// tú revisas y guardas. Las citas expresas las indexa además el workflow con las mismas reglas que el resto de la biblioteca.
+const SYS_INDEXAR = `Eres bibliotecario jurídico chileno. Recibes un texto de doctrina (libro, artículo, apunte o informe), con sus páginas marcadas como [p. N].
+Devuelve SOLO JSON válido:
+{"titulo":"…","autor":"…","anio":"…","editorial":"…","norma":"<idNorma de la lista o vacío>","resumen":"3 a 5 oraciones","etiquetas":["…"],
+ "capitulos":[{"titulo":"…","pagina":N}],
+ "articulos":[{"norma":"<idNorma>","articulo":"<número, ej. 1698 o 183-A o 19 N° 2>","pagina":N,"contexto":"frase breve (máx. 160 caracteres) sobre lo que el texto dice de ese artículo"}]}
+Reglas: usa solo los idNorma de la lista entregada. "norma" es el código o ley que el texto trata principalmente.
+"capitulos": títulos de capítulos o secciones tal como aparecen, con la página donde empiezan (máx. 60).
+"articulos": artículos de las normas de la lista que el texto comenta o analiza (aunque no los cite con el nombre del código, si el contexto lo deja claro), con la página; máx. 80; no incluyas artículos de leyes que no están en la lista ni de derecho extranjero.
+No inventes datos: si algo no aparece, déjalo vacío.`;
+async function textoDeArchivo(f, est){
+  const nombre = f.name.toLowerCase();
+  if (nombre.endsWith(".pdf")){
+    const buf = await f.arrayBuffer(), lib = await pdfjs(), doc = await lib.getDocument({data: new Uint8Array(buf.slice(0))}).promise, pags = [];
+    for (let i = 1; i <= doc.numPages; i++){
+      const tc = await (await doc.getPage(i)).getTextContent();
+      pags.push(tc.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").trim());
+      if (i % 20 === 0) est(`Leyendo el PDF… página ${i} de ${doc.numPages}`);
+    }
+    return {pags, buf, tipo: "pdf"};
+  }
+  let txt;
+  if (nombre.endsWith(".docx")) txt = await textoDocx(await f.arrayBuffer());
+  else txt = await f.text();
+  return {pags: paginarTexto(txt), tipo: "texto"};
+}
+// Word y texto no tienen páginas: se dividen en "páginas" de ~3.000 caracteres, cortando en párrafos
+function paginarTexto(txt){
+  const pars = txt.replace(/\r/g, "").split(/\n{1,}/), pags = []; let act = "";
+  for (const p of pars){ if (act.length + p.length > 3000 && act){ pags.push(act.trim()); act = ""; } act += p + "\n"; }
+  if (act.trim()) pags.push(act.trim());
+  return pags.length ? pags : [""];
+}
+// lector mínimo de .docx (zip): busca word/document.xml y lo descomprime
+async function textoDocx(buf){
+  const v = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = u8.length - 22; while (eocd > 0 && v.getUint32(eocd, true) !== 0x06054b50) eocd--;
+  let p = v.getUint32(eocd + 16, true); const n = v.getUint16(eocd + 10, true);
+  for (let i = 0; i < n; i++){
+    const metodo = v.getUint16(p + 10, true), comp = v.getUint32(p + 20, true), ln = v.getUint16(p + 28, true), le = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    const nom = new TextDecoder().decode(u8.slice(p + 46, p + 46 + ln));
+    if (nom === "word/document.xml"){
+      const ini = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), datos = u8.slice(ini, ini + comp);
+      const xml = metodo === 0 ? new TextDecoder().decode(datos) : await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+      return xml.replace(/<w:tab\/>/g, "\t").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+    }
+    p += 46 + ln + le + lc;
+  }
+  throw new Error("No encontré el texto del documento Word");
+}
+async function indexarConIA(pags, est){
+  // se envían hasta ~120.000 caracteres: el inicio (portada e índice) y muestras repartidas por el resto
+  const marcadas = pags.map((t, i) => `[p. ${i + 1}]\n${t}`);
+  let envio = marcadas.join("\n\n");
+  if (envio.length > 120000){
+    const ini = marcadas.slice(0, 12).join("\n\n").slice(0, 40000), resto = marcadas.slice(12), paso = Math.ceil(resto.length / 40);
+    envio = ini + "\n\n[…]\n\n" + resto.filter((_, i) => i % paso === 0).map(t => t.slice(0, 1900)).join("\n\n");
+  }
+  const lista = S.normas.map(n => `${n.idNorma} = ${n.nombre}`).join("\n");
+  est("La IA está leyendo y clasificando el texto…");
+  const r = await llamarClaude(SYS_INDEXAR, `Normas disponibles (idNorma = nombre):\n${lista}\n\nTexto:\n${envio}`, 6000);
+  const j = JSON.parse((r.match(/\{[\s\S]*\}/) || ["{}"])[0]);
+  j.articulos = (j.articulos || []).filter(x => S.normas.some(n => String(n.idNorma) === String(x.norma)) && x.articulo);
+  j.capitulos = (j.capitulos || []).filter(c => c.titulo && Number(c.pagina) >= 1 && Number(c.pagina) <= pags.length);
+  return j;
+}
+async function agregarDoctrina(idParteArt){
+  if (S.demo) return toast("En la demostración no se agrega doctrina");
+  if (!IA.cfg?.clave) return pantallaClaveIA(() => { cerrarModal(); agregarDoctrina(idParteArt); });
+  const normas = S.normas.map(n => `<option value="${n.idNorma}">${esc(n.nombre)}</option>`).join("");
+  $("#modal").innerHTML = `<h4>＋ Agregar doctrina</h4>
+    <div class="form">
+      <label>Archivo: PDF, Word (.docx) o texto (.txt, .md)</label><input type="file" id="ad-f" accept=".pdf,.docx,.txt,.md,application/pdf">
+      <label>…o pega el texto (un artículo de revista, un apunte, un informe)</label><textarea id="ad-txt" rows="4" placeholder="Pega aquí el texto"></textarea>
+    </div>
+    <div class="meta" style="margin-top:8px">La IA (con tu clave) propone la ficha, el índice de capítulos, un resumen y los artículos que el texto comenta; tú lo revisas antes de guardar. Se guarda en tu biblioteca privada.</div>
+    <div id="ad-est" class="meta" style="margin-top:8px"></div>
+    <div class="fila"><button class="btn" id="ad-cancelar">Cancelar</button><button class="btn pri" id="ad-leer">Leer e indexar con IA</button></div>`;
+  $("#fondo").style.display = "flex"; $("#ad-cancelar").onclick = cerrarModal;
+  const est = m => { const e = $("#ad-est"); if (e) e.textContent = m; };
+  $("#ad-leer").onclick = async () => {
+    const f = $("#ad-f").files[0], pegado = $("#ad-txt").value.trim();
+    if (!f && pegado.length < 200) return est("Elige un archivo o pega un texto (al menos un párrafo).");
+    if (f && f.size > 95e6) return est("El archivo supera 95 MB. Comprímelo (Vista Previa: Archivo › Exportar › «Reducir tamaño») y vuelve a intentarlo.");
+    $("#ad-leer").disabled = true;
+    try {
+      const doc = f ? await textoDeArchivo(f, est) : {pags: paginarTexto(pegado), tipo: "texto"};
+      const conTexto = doc.pags.filter(p => p.length > 150).length;
+      if (!conTexto) throw new Error("no encontré texto (¿es un PDF escaneado sin reconocimiento de texto?)");
+      const ia = await indexarConIA(doc.pags, est);
+      revisarDoctrina({...doc, nombre: f?.name || "texto-pegado.txt", ia, idParteArt});
+    } catch (e){ console.warn(e); $("#ad-leer").disabled = false; est(`No se pudo leer o indexar: ${e.message || e}`); }
+  };
+}
+function revisarDoctrina(d){
+  const {ia} = d, normas = S.normas.map(n => `<option value="${n.idNorma}" ${String(ia.norma) === String(n.idNorma) ? "selected" : ""}>${esc(n.nombre)}</option>`).join("");
+  const corto = n => S.normas.find(x => String(x.idNorma) === String(n))?.corto || "";
+  $("#modal").innerHTML = `<h4>Revisa la ficha propuesta por la IA</h4>
+    <div class="form pz-grid">
+      <div class="ancho"><label>Título</label><input id="rd-t" value="${esc(ia.titulo || d.nombre.replace(/\.[a-z]+$/i, ""))}"></div>
+      <div><label>Autor</label><input id="rd-a" value="${esc(ia.autor || "")}"></div>
+      <div><label>Año</label><input id="rd-y" value="${esc(ia.anio || "")}"></div>
+      <div><label>Editorial o revista</label><input id="rd-e" value="${esc(ia.editorial || "")}"></div>
+      <div><label>Código o ley principal</label><select id="rd-n"><option value="">(varios)</option>${normas}</select></div>
+      <div class="ancho"><label>Resumen</label><textarea id="rd-r" rows="4">${esc(ia.resumen || "")}</textarea></div>
+      <div class="ancho"><label>Etiquetas (separadas por coma)</label><input id="rd-g" value="${esc((ia.etiquetas || []).join(", "))}"></div>
+    </div>
+    <div class="etq" style="margin-top:10px">Artículos que comenta (${ia.articulos.length}) — desmarca los que no correspondan</div>
+    <div style="max-height:28vh;overflow:auto">${ia.articulos.map((x, i) => `<label style="display:block;margin:4px 0;font-size:14px"><input type="checkbox" data-rd-art="${i}" checked> <b>${esc(corto(x.norma))} art. ${esc(x.articulo)}</b> · p. ${esc(x.pagina)} — <span class="meta">${esc(x.contexto || "")}</span></label>`).join("") || `<div class="meta">La IA no identificó artículos comentados.</div>`}</div>
+    <div class="meta" style="margin-top:6px">${ia.capitulos.length} capítulo(s) detectado(s) para el índice del libro. Además, el indexador revisará todas las citas expresas del texto.</div>
+    <div id="rd-est" class="meta" style="margin-top:8px"></div>
+    <div class="fila"><button class="btn" id="rd-cancelar">Cancelar</button><button class="btn pri" id="rd-ok">Guardar en mi biblioteca</button></div>`;
+  $("#rd-cancelar").onclick = cerrarModal;
+  $("#rd-ok").onclick = async () => {
+    const est = m => $("#rd-est").textContent = m; $("#rd-ok").disabled = true;
+    try {
+      const titulo = $("#rd-t").value.trim() || d.nombre;
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(titulo + d.pags.length + (d.pags[0] || "").slice(0, 200)));
+      const lid = "u" + [...new Uint8Array(h)].slice(0, 5).map(b => b.toString(16).padStart(2, "0")).join("");
+      const elegidos = ia.articulos.filter((_, i) => $(`[data-rd-art="${i}"]`)?.checked);
+      const put = async (ruta, contenido, opts = {}) => {
+        let sha; try { sha = (await gh(ruta, {...opts, permitir404: true}))?.sha; } catch {}
+        return gh(ruta, {...opts, method: "PUT", body: JSON.stringify({message: `Doctrina: ${titulo}`, branch: opts.rama || S.cfg.rama, content: contenido, ...(sha ? {sha} : {})})});
+      };
+      if (d.buf){ est("Subiendo el PDF a tu biblioteca privada…"); await put(`pdf/${lid}.pdf`, await bufAb64(d.buf), {repo: repoLibros(), rama: ramaLibros()}); }
+      est("Guardando el texto…");
+      const gz64 = await bufAb64(await gzipTexto(JSON.stringify(d.pags)));
+      await put(`texto/${lid}.json.gz`, gz64, {repo: repoLibros(), rama: ramaLibros()});
+      await put(`data/doctrina/pendientes/${lid}.json.gz`, gz64);
+      // lo que la IA propuso (revisado por ti): artículos comentados y capítulos
+      await put(`data/doctrina/pendientes/${lid}.ia.json`, textoAb64(JSON.stringify({articulos: elegidos, capitulos: ia.capitulos}) + "\n"));
+      est("Registrando la ficha…");
+      const j = await leerConSha("data/doctrina/libros.json");
+      const libros = j.datos.filter(l => l.id !== lid);
+      libros.push({id: lid, archivo: d.nombre, titulo, autor: $("#rd-a").value.trim(), anio: $("#rd-y").value.trim(), editorial: $("#rd-e").value.trim(),
+        norma: $("#rd-n").value || null, paginas: d.pags.length, escaneado: false, citas: 0, articulos: 0, resumen: $("#rd-r").value.trim(),
+        etiquetas: $("#rd-g").value.split(",").map(x => x.trim()).filter(Boolean), formato: d.tipo,
+        ...(d.buf ? {pdf: `pdf/${lid}.pdf`} : {}), texto: true, pendiente: true, ia: true});
+      libros.sort((a, b) => a.titulo.localeCompare(b.titulo));
+      const r = await gh("data/doctrina/libros.json", {method: "PUT", body: JSON.stringify({message: `Doctrina agregada: ${titulo}`, branch: S.cfg.rama, sha: j.sha, content: textoAb64(JSON.stringify(libros, null, 1) + "\n")})});
+      F.libros = libros; F.shaLibros = r.content.sha;
+      cerrarModal();
+      toast(`«${titulo}» quedó en tu biblioteca. En unos minutos aparecerá en la doctrina de ${elegidos.length ? elegidos.length + " artículo(s)" : "los artículos que cita"}.`);
+      if (S.tab === "biblioteca") renderBiblioteca();
+    } catch (e){ console.warn(e); $("#rd-ok").disabled = false; est(`No se pudo guardar: ${e.message || e}`); }
+  };
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-agregar-doct]"); if (b){ e.preventDefault(); e.stopPropagation(); agregarDoctrina(b.dataset.agregarDoct); } }, true);
+
 /* ---------- Biblioteca de doctrina: buscador en tus libros (títulos, capítulos y pasajes indexados) ---------- */
 const BB = {q: "", norma: "", tope: 30, libroAbierto: null};
 async function datosBiblioteca(){
@@ -2202,6 +2366,7 @@ function renderBiblioteca(){
     if (!BB.indice && BB.cargandoIdx) BB.cargandoIdx.then(() => S.tab === "biblioteca" && renderBiblioteca());
     cuerpo = `<button class="btn" data-bb-volver>‹ Volver a la biblioteca</button>
       <div class="bb-libro" style="margin-top:10px"><h4>${esc(l.titulo)}</h4><div class="meta">${esc([l.autor, l.editorial, l.anio].filter(Boolean).join(" · "))}${l.paginas ? ` · ${l.paginas} págs.` : ""}${l.escaneado ? " · escaneado (texto por OCR)" : ""}</div>
+      ${l.resumen ? `<div class="nv-res">${esc(l.resumen)}</div>` : ""}${l.etiquetas?.length ? `<div class="nv-enl">${l.etiquetas.map(t => `<span class="nv-art">${esc(t)}</span>`).join("")}</div>` : ""}
       <div class="nv-enl">${linkLibro(l, 1, null, "btn pri", "📖 Leer")}${l.pdf && l.apple ? `<a class="btn" href="ibooks://assetid/${esc(l.apple)}">Abrir en Libros</a>` : ""}<button class="btn" data-editar-libro="${esc(l.id)}">Editar datos</button></div></div>
       ${arts.length ? `<div class="bb-grupo">Artículos que comenta (${arts.length >= 60 ? "60+" : arts.length})</div><div class="nv-enl">${arts.map(([k, e]) => { const [n, p] = k.split(":"); const a = S.datos[n]?.articulos?.find(x => x.idParte === p); return `<button class="nv-art" data-nv-art="${n}:${p}" title="${esc(e[3])}">${esc((S.normas.find(x => String(x.idNorma) === n)?.corto || "") + " " + (a ? (a.etiqueta || a.nombre).replace("Art.", "art.") : "artículo"))} · ${e[4]}</button>`; }).join("")}</div>` : ""}
       ${caps.length ? `<div class="bb-grupo">Índice del libro</div>${caps.slice(0, 400).map(c => `<div class="bb-res" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${esc(c[2])}</span>${abrirLibroBtn(l, c[0], c[1])}</div>`).join("")}` : `<div class="meta" style="margin-top:10px">Este libro no tiene índice de capítulos detectado.</div>`}`;
@@ -2209,7 +2374,7 @@ function renderBiblioteca(){
     const res = [];
     const pts = t => { const s0 = sinTil(t); return terms.reduce((a, x) => a + (s0.includes(x) ? 1 : 0), 0); };
     for (const l of libros){
-      const pl = pts(`${l.titulo} ${l.autor}`); if (pl === terms.length) res.push({tipo: "libro", l, p: 100 + pl});
+      const pl = pts(`${l.titulo} ${l.autor} ${l.resumen || ""} ${(l.etiquetas || []).join(" ")}`); if (pl === terms.length) res.push({tipo: "libro", l, p: 100 + pl});
       for (const c of (IA.temas[l.id] || [])){ const pc = pts(c[2] || ""); if (pc === terms.length) res.push({tipo: "cap", l, c, p: 50 + pc}); }
     }
     if (BB.indice) for (const [k, v] of Object.entries(BB.indice)){
@@ -2245,7 +2410,7 @@ function renderBiblioteca(){
   }
   $("#vista").innerHTML = `<h2 style="margin:0 0 4px">📚 Mi doctrina</h2>
     <div class="meta" style="margin-bottom:10px">${F.libros.length} libros${F.libros.some(l => l.pdf) ? ` (${F.libros.filter(l => l.pdf).length} en tu biblioteca privada en línea)` : ""}. Busca en títulos, autores, capítulos, pasajes que comentan artículos y en el texto completo; cada resultado abre el libro en la página.</div>
-    <div class="fila" style="justify-content:flex-start;margin:0 0 10px"><button class="btn" data-bb-subir>＋ Agregar libro (PDF)</button></div>
+    <div class="fila" style="justify-content:flex-start;margin:0 0 10px"><button class="btn pri" data-bb-subir>＋ Agregar doctrina (indexada con IA)</button></div>
     <div class="bb-barra"><input type="search" id="bb-q" placeholder="Buscar (ej. carga de la prueba, tutela laboral, nulidad de derecho público)…" value="${esc(BB.q)}">
       <select id="bb-norma"><option value="">Todos los códigos</option>${normas.map(n => `<option value="${n.idNorma}" ${BB.norma === String(n.idNorma) ? "selected" : ""}>${esc(n.nombre)}</option>`).join("")}</select></div>${cuerpo}`;
   const inp = $("#bb-q");
@@ -2261,7 +2426,7 @@ document.addEventListener("click", e => {
   if (d.bbVolver !== undefined){ BB.libroAbierto = null; return renderBiblioteca(); }
   if (d.bbMas !== undefined){ BB.tope += 30; return renderBiblioteca(); }
   if (d.bbMasTc !== undefined){ BB.topeTC = (BB.topeTC || 25) + 25; return renderBiblioteca(); }
-  if (d.bbSubir !== undefined) return subirLibro();
+  if (d.bbSubir !== undefined) return agregarDoctrina();
   if (d.bbTc !== undefined){
     const q = BB.q.trim(), terms = sinTil(q).split(/\s+/).filter(x => x.length > 1), norma = BB.norma;
     const libros = F.libros.filter(l => l.texto && (!norma || String(l.norma) === norma));
