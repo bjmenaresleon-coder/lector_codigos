@@ -161,6 +161,13 @@ mark.ia{outline:1px dashed rgba(91,110,168,.55)}
 .nota .ia-tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:#ece9fb;color:#5140a8;margin-left:6px}
 .def-i{margin:6px 0;padding-left:10px;border-left:3px solid var(--line,#dde3ec)}
 .ind-herr{margin:0 0 8px;gap:6px}
+.mk-aviso{max-width:860px;margin:0 auto 12px;padding:10px 14px;border-radius:12px;background:#fff6d6;border:1px solid #f0d77a;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14.5px}
+.mk-aviso .btn{margin-left:auto}.mk-cinta{color:#c0392b}
+.dl-item{border-bottom:1px solid var(--line);padding:10px 0}.dl-item h5{margin:0 0 2px;font-size:14px;color:var(--navy)}
+.dl-pasaje{margin-top:6px;padding:10px 12px;background:var(--bg);border-left:3px solid var(--navy);border-radius:6px;font:14.5px/1.55 var(--serif, Georgia, serif);white-space:pre-wrap}
+.dl-pasaje mark{background:#ffe066}
+.dl-seguir{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.db-cab input[type=checkbox]{width:auto;height:auto;flex:0 0 auto;margin:0}
 #visor{position:fixed;inset:0;z-index:80;background:#3a3d44;display:flex;flex-direction:column}
 #visor[hidden]{display:none}
 .vs-barra{display:flex;align-items:center;gap:6px;padding:8px 10px calc(8px);background:var(--navy);color:#fff;flex-wrap:wrap}
@@ -630,7 +637,7 @@ function renderIndice(){
     const g = rutaLegible(a.ruta);
     if (g !== grupo){ html += `<div class="grupo">${esc(g || "—")} <button class="lnk est-btn" data-estudiar-ruta="${esc(g)}" title="Estudiar este título o párrafo">🎓</button><button class="lnk est-btn" data-anotar-ruta="${esc(g)}" title="Anotar con IA los artículos de este título o párrafo">✨</button></div>`; grupo = g; }
     const ns = notasDe(a.idParte), rev = ns.some(n => n.estado === "revisar");
-    html += `<a href="#n=${S.norma}&a=${a.idParte}" data-art="${a.idParte}" class="${a.idParte===S.artFoco?"on":""} ${a.derogado?"derog":""}">${esc(a.etiqueta||a.nombre)}${ns.length?`<span class="pin ${rev?"rev":""}">${rev?"⚠ ":""}✎${ns.length}</span>`:""}</a>`;
+    html += `<a href="#n=${S.norma}&a=${a.idParte}" data-art="${a.idParte}" class="${a.idParte===S.artFoco?"on":""} ${a.derogado?"derog":""}">${MK.de(S.norma)?.p === a.idParte ? "🔖 " : ""}${esc(a.etiqueta||a.nombre)}${ns.length?`<span class="pin ${rev?"rev":""}">${rev?"⚠ ":""}✎${ns.length}</span>`:""}</a>`;
   }
   const pend = typeof tarjetasPendientes === "function" ? tarjetasPendientes().length : 0;
   $("#indice").innerHTML = `<button class="btn cerrar-indice" data-cerrar-indice>✕ Cerrar índice</button>`
@@ -648,7 +655,7 @@ function tarjetaArt(a){
       <div class="meta">${esc(n.creada||"")}${n.editada?` · editada ${esc(n.editada)}`:""} · <a href="#" data-editar="${n.id}">editar</a></div>
     </div>`).join("");
   return `<article class="art ${a.derogado?"derogado":""} ${a.idParte===S.artFoco?"foco":""}" id="art-${a.idParte}" data-art="${a.idParte}">
-    <h3>${esc(a.etiqueta||a.nombre)}${a.derogado?" <small>(derogado)</small>":""}</h3>
+    <h3>${MK.de(S.norma)?.p === a.idParte ? `<span class="mk-cinta" title="Marcador: vas aquí">🔖</span> ` : ""}${esc(a.etiqueta||a.nombre)}${a.derogado?" <small>(derogado)</small>":""}</h3>
     <div class="ruta">${esc(rutaLegible(a.ruta))}${a.titulo?" · "+esc(a.titulo):""}</div>
     ${alertasArt(a).length ? `<div class="aviso diferido">⏳ Este artículo tiene una modificación aprobada que aún no entra en vigencia. <a href="#" data-versiones="${a.idParte}">Ver</a></div>` : ""}
     <div class="texto" data-texto="${a.idParte}">${htmlTexto(a)}</div>
@@ -660,6 +667,8 @@ function tarjetaArt(a){
       <button class="btn" data-citar-art="${a.idParte}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 4-2 5-4 5z"/><path d="M14 21c3 0 7-1 7-8V5h-7v7h4c0 4-2 5-4 5z"/></svg>Citar<span class="lbl-largo">o copiar inciso</span></button>
       <button class="btn" data-nota-art="${a.idParte}">＋ Nota</button>
       <button class="btn" data-anotar="${a.idParte}" title="Destacar y comentar automáticamente con IA">✨ Anotar</button>
+      <button class="btn ${MK.de(S.norma)?.p === a.idParte ? "pri" : ""}" data-marcar="${a.idParte}" title="Marcar aquí dónde voy leyendo">🔖 ${MK.de(S.norma)?.p === a.idParte ? "Voy aquí" : "Marcar"}</button>
+      <button class="btn" data-doct-lado="${a.idParte}" title="Ver la doctrina de este artículo al lado">📚 Doctrina al lado</button>
       <button class="btn" data-versiones="${a.idParte}" title="Versiones y texto a una fecha">📅 Versiones</button>
       <button class="btn" data-carpeta-art="${a.idParte}" title="Agregar a una carpeta de causa">📁</button>
       <a class="btn" target="_blank" rel="noopener" href="https://www.bcn.cl/leychile/navegar?idNorma=${S.datos[S.norma]?.norma?.idNorma || S.norma}&idParte=${a.idParte}">BCN ↗</a>
@@ -671,11 +680,14 @@ function renderLeer(){
   let desde = 0;
   if (S.artFoco){ const i = lista.findIndex(a => a.idParte === S.artFoco); if (i >= 0) desde = Math.max(0, i-2); }
   const tramo = lista.slice(desde, desde + 25);
-  $("#vista").innerHTML = (desde>0?`<div style="text-align:center;margin-bottom:12px"><button class="btn" data-mover="${lista[Math.max(0,desde-25)].idParte}">↑ Artículos anteriores</button></div>`:"")
+  const mk = MK.de(S.norma), artMk = mk && lista.find(a => a.idParte === mk.p);
+  const avisoMk = artMk && !tramo.slice(0, 4).some(a => a.idParte === mk.p) ? `<div class="mk-aviso">🔖 Ibas en el <b>${esc((artMk.etiqueta || artMk.nombre).replace("Art.", "art."))}</b>${mk.f ? ` · marcado el ${esc(fechaCorta(mk.f))}` : ""} <button class="btn pri" data-ir-marcador>Seguir leyendo ahí</button></div>` : "";
+  $("#vista").innerHTML = avisoMk + (desde>0?`<div style="text-align:center;margin-bottom:12px"><button class="btn" data-mover="${lista[Math.max(0,desde-25)].idParte}">↑ Artículos anteriores</button></div>`:"")
     + tramo.map(tarjetaArt).join("")
     + (desde+25<lista.length?`<div style="text-align:center"><button class="btn" data-mover="${lista[desde+25].idParte}">Artículos siguientes ↓</button></div>`:"");
   resaltarBusqueda();
   if (S.artFoco) document.getElementById("art-"+S.artFoco)?.scrollIntoView({block:"start"});
+  if (DB.modo === "doct" && !$("#doble").hidden){ observarLectura(); renderDoctrinaLado(); }
 }
 function itemNota(n, extra=""){
   const a = (S.datos[n.idNorma]?.articulos||[]).find(x => x.idParte === n.idParte);
@@ -2332,6 +2344,121 @@ function revisarDoctrina(d){
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-agregar-doct]"); if (b){ e.preventDefault(); e.stopPropagation(); agregarDoctrina(b.dataset.agregarDoct); } }, true);
 
+
+/* ---------- Marcador de lectura (🔖 dónde voy) ---------- */
+// Uno por norma (el último que marcas), guardado en tu repositorio (notas/marcadores.json) y en el navegador.
+const MK = {datos: null, sha: null,
+  de: n => MK.datos?.[n] || null};
+try { MK.datos = JSON.parse(localStorage.getItem("mc-marcadores") || "null"); } catch {}
+async function cargarMarcadores(){
+  if (S.demo || !S.cfg?.token) return;
+  try {
+    const j = await leerConSha("notas/marcadores.json", {permitir404: true});
+    if (j){ MK.sha = j.sha; MK.datos = {...(MK.datos || {}), ...j.datos};
+      for (const [n, m] of Object.entries(j.datos)) if ((MK.datos[n]?.f || "") < (m.f || "")) MK.datos[n] = m;
+      try { localStorage.setItem("mc-marcadores", JSON.stringify(MK.datos)); } catch {}
+      if (S.tab === "leer") render(); }
+  } catch (e){ console.warn(e); }
+}
+async function guardarMarcadores(){
+  try { localStorage.setItem("mc-marcadores", JSON.stringify(MK.datos)); } catch {}
+  if (S.demo || !S.cfg?.token) return;
+  for (let i = 0; i < 3; i++){
+    try {
+      const body = {message: "Marcador de lectura", branch: S.cfg.rama, content: textoAb64(JSON.stringify(MK.datos, null, 1) + "\n")};
+      if (MK.sha) body.sha = MK.sha;
+      MK.sha = (await gh("notas/marcadores.json", {method: "PUT", body: JSON.stringify(body)})).content.sha; return;
+    } catch (e){
+      if (e.status !== 409 && e.status !== 422) return console.warn(e);
+      const j = await leerConSha("notas/marcadores.json", {permitir404: true}); MK.sha = j?.sha || null;
+    }
+  }
+}
+function marcarArticulo(p){
+  MK.datos ||= {};
+  const a = artPorId(p), ya = MK.datos[S.norma]?.p === p;
+  if (ya) delete MK.datos[S.norma];
+  else MK.datos[S.norma] = {p, art: a ? (a.etiqueta || a.nombre) : "", f: new Date().toISOString().slice(0, 16).replace("T", " ")};
+  guardarMarcadores(); render(); renderIndice();
+  toast(ya ? "Marcador quitado" : `🔖 Marcado: vas en el ${(a?.etiqueta || a?.nombre || "artículo").replace("Art.", "art.")}. Al volver a esta norma te ofreceré seguir ahí.`);
+}
+function irAlMarcador(n = S.norma){ const m = MK.de(n); if (m) irArticulo(n, m.p); }
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-marcar],[data-ir-marcador],[data-doct-lado]"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.marcar) return marcarArticulo(t.dataset.marcar);
+  if (t.dataset.irMarcador !== undefined) return irAlMarcador();
+  if (t.dataset.doctLado) return abrirDoctrinaLado(t.dataset.doctLado);
+}, true);
+
+/* ---------- Doctrina en paralelo: panel al lado que sigue al artículo que estás leyendo ---------- */
+const DL = {p: null, seguir: true, abiertos: {}};
+function abrirDoctrinaLado(p){
+  DL.p = p; DB.modo = "doct";
+  document.body.classList.add("con-doble"); $("#doble").hidden = false;
+  if (F.doct[S.norma] === undefined) cargarDoctrina(S.norma).then(() => renderDoctrinaLado());
+  renderDoctrinaLado(); observarLectura();
+}
+function pasajeDelArticulo(texto, a){
+  // ventana del texto de la página alrededor de la mención del artículo
+  const num = (a.etiqueta || a.nombre).replace(/^Art\.\s*/, "").split(/\s/)[0];
+  const t = texto.replace(/\s+/g, " "), re = new RegExp(`art(?:[íi]culo|s?\\.)?s?\\s*(?:[\\d.,\\sy°ºN]*?\\b)?${num.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\d])`, "i");
+  const m = re.exec(t), i = m ? m.index : 0;
+  const ini = Math.max(0, i - 280), fin = Math.min(t.length, i + 1100);
+  return {txt: (ini > 0 ? "…" : "") + t.slice(ini, fin) + (fin < t.length ? "…" : ""), marca: m ? m[0] : ""};
+}
+function renderDoctrinaLado(){
+  const el = $("#doble"); if (el.hidden || DB.modo !== "doct") return;
+  const a = artPorId(DL.p);
+  const ent = a ? ((F.doct[S.norma] || {})[claveArt(S.norma, a.idParte)] || []) : [];
+  el.innerHTML = `<div class="db-cab">
+      <div class="fila"><b style="white-space:nowrap">📚 Doctrina al lado</b><span style="flex:1"></span><button class="btn" data-db-cerrar aria-label="Cerrar">✕</button></div>
+      <div><b>${a ? esc((a.etiqueta || a.nombre)) : "Elige un artículo"}</b> <span class="meta">${esc(S.normas.find(n => String(n.idNorma) === String(S.norma))?.corto || "")}</span></div>
+      <label class="dl-seguir"><input type="checkbox" id="dl-seguir" ${DL.seguir ? "checked" : ""}> Cambiar solo al artículo que voy leyendo</label>
+    </div><div class="db-cuerpo">${F.doct[S.norma] === undefined ? `<div class="meta">Cargando tu biblioteca…</div>` : ent.length ? ent.slice(0, 30).map((e, i) => {
+      const l = libroPorId(e[0]) || {titulo: "Libro"}, k = `${e[0]}|${e[1][0]}`;
+      return `<div class="dl-item"><h5>${esc(etqLibro(l))}${l.anio ? " (" + esc(l.anio) + ")" : ""}</h5>
+        <div class="meta">${esc(paginasTexto(e))}</div>
+        ${DL.abiertos[k] ? `<div class="dl-pasaje" id="dl-p-${i}">${DL.abiertos[k] === 1 ? "Cargando el texto de la página…" : DL.abiertos[k]}</div>` : `<div class="adm-r" style="font-size:13.5px;color:var(--muted)">${esc(e[3])}</div>`}
+        <div class="nv-enl">${l.texto ? `<button class="btn" data-dl-ver="${esc(k)}" data-dl-i="${i}">${DL.abiertos[k] ? "Ocultar texto" : "Ver el texto aquí"}</button>` : ""}${linkLibro(l, e[1][0], e[2][0], "btn pri", "📖 Abrir")}</div></div>`;
+    }).join("") + (ent.length > 30 ? `<div class="meta">…y ${ent.length - 30} más en la sección Doctrina del artículo.</div>` : "")
+    : `<div class="meta">Ninguno de tus libros indexados cita este artículo.</div><div class="fila" style="justify-content:flex-start"><button class="btn" data-agregar-doct="${a?.idParte || ""}">＋ Agregar doctrina</button></div>`}</div>`;
+  $("#dl-seguir").onchange = e => { DL.seguir = e.target.checked; };
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-dl-ver]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = b.dataset.dlVer, [lid, pag0] = k.split("|");
+  if (DL.abiertos[k]){ delete DL.abiertos[k]; return renderDoctrinaLado(); }
+  DL.abiertos[k] = 1; renderDoctrinaLado();
+  try {
+    const pags = await textoLibro(lid), a = artPorId(DL.p);
+    const e = ((F.doct[S.norma] || {})[claveArt(S.norma, DL.p)] || []).find(x => x[0] === lid);
+    const esIndice = t => (t.match(/\.{5,}/g) || []).length > 4;
+    const texto = n => ((pags[n - 1] || "") + " " + (pags[n] || "").slice(0, 600)).replace(/\.{4,}/g, " … ");
+    const cands = (e?.[1] || [Number(pag0)]).filter(n => pags[n - 1] && !esIndice(pags[n - 1]));
+    const pag = cands.find(n => pasajeDelArticulo(texto(n), a).marca) || cands[0] || Number(pag0);
+    const {txt, marca} = pasajeDelArticulo(texto(pag), a);
+    let h = esc(txt); if (marca) h = h.replace(esc(marca), `<mark>${esc(marca)}</mark>`);
+    DL.abiertos[k] = h || "(la página no tiene texto reconocible)";
+  } catch { DL.abiertos[k] = "No pude cargar el texto de esta página."; }
+  renderDoctrinaLado();
+}, true);
+// sigue al artículo que está arriba en la pantalla
+// el artículo "que estoy leyendo" es el que cruza la línea a 160 px del borde superior
+function articuloEnLectura(){
+  for (const el of document.querySelectorAll("#vista .art[data-art]")){
+    const r = el.getBoundingClientRect(); if (r.top <= 160 && r.bottom > 160) return el.dataset.art;
+  }
+  return null;
+}
+function observarLectura(){ DL.desde = Date.now(); }
+addEventListener("scroll", ev => {
+  if (ev.target?.closest?.("#doble, #modal, #visor")) return; // solo el desplazamiento de la lectura
+  if (!DL.seguir || DB.modo !== "doct" || $("#doble").hidden || Date.now() - (DL.desde || 0) < 1200) return;
+  clearTimeout(DL.t); DL.t = setTimeout(() => { const p = articuloEnLectura(); if (p && p !== DL.p){ DL.p = p; renderDoctrinaLado(); } }, 200);
+}, {passive: true, capture: true});
+
 /* ---------- Biblioteca de doctrina: buscador en tus libros (títulos, capítulos y pasajes indexados) ---------- */
 const BB = {q: "", norma: "", tope: 30, libroAbierto: null};
 async function datosBiblioteca(){
@@ -2712,6 +2839,7 @@ document.addEventListener("click", e => {
 /* ---------- Vista doble: otro artículo (de cualquier norma) al lado ---------- */
 const DB = {norma: null, art: null, q: ""};
 function abrirDoble(n, p){
+  DB.modo = "art";
   DB.norma = String(n || DB.norma || S.norma); if (p !== undefined) DB.art = p; else if (!DB.art) DB.art = null;
   document.body.classList.add("con-doble"); $("#doble").hidden = false;
   try { localStorage.setItem("mc-doble", JSON.stringify({n: DB.norma, a: DB.art})); } catch {}
@@ -2720,6 +2848,7 @@ function abrirDoble(n, p){
 function cerrarDoble(){ document.body.classList.remove("con-doble"); $("#doble").hidden = true; }
 async function renderDoble(){
   const el = $("#doble"); if (el.hidden) return;
+  if (DB.modo === "doct") return renderDoctrinaLado();
   if (S.datos[DB.norma] === undefined){ el.innerHTML = `<div class="vacio">Cargando…</div>`; await cargarNorma(DB.norma); }
   const lista = S.datos[DB.norma]?.articulos || [];
   const a = DB.art && lista.find(x => x.idParte === DB.art);
@@ -3245,7 +3374,7 @@ function pantallaConfig(err){
 }
 async function iniciar(){
   document.querySelector("main").style.display = ""; $("#indice").style.display = "";
-  try { await cargar(); cargarTiempo(); }
+  try { await cargar(); cargarTiempo(); cargarMarcadores(); }
   catch (e){ pantallaConfig(e.status === 401 ? "El token no es válido o expiró." : e.status === 404 ? "No encontré el repositorio o el archivo. Revisa usuario, nombre y rama." : "No se pudo conectar: " + e.message); }
 }
 try { S.cfg = JSON.parse(localStorage.getItem("mc-cfg") || "null"); S.demo = !S.cfg && localStorage.getItem("mc-demo") === "1"; } catch {}
