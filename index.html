@@ -170,6 +170,10 @@ mark.ia{outline:1px dashed rgba(91,110,168,.55)}
 .db-cab input[type=checkbox]{width:auto;height:auto;flex:0 0 auto;margin:0}
 #visor{position:fixed;inset:0;z-index:80;background:#3a3d44;display:flex;flex-direction:column}
 #visor[hidden]{display:none}
+#doble .vs-lado{display:flex;flex-direction:column;height:100%;min-height:0;background:#3a3d44}
+#doble .vs-lado .vs-hoja{flex:1;min-height:0}
+#doble .vs-barra{gap:4px;padding:6px 8px}#doble .vs-barra .btn{min-width:32px;padding:0 6px}#doble .vs-tit{min-width:80px;font-size:12.5px}
+#doble .vs-barra input{width:52px}
 .vs-barra{display:flex;align-items:center;gap:6px;padding:8px 10px calc(8px);background:var(--navy);color:#fff;flex-wrap:wrap}
 .vs-barra .btn{background:rgba(255,255,255,.14);color:#fff;border-color:transparent;min-width:38px;justify-content:center}
 .vs-barra input{width:64px;height:34px;border-radius:8px;border:0;text-align:center;font:inherit}
@@ -1229,6 +1233,7 @@ function itemLibro(e){
     <div class="adm-r" style="font-size:14px;color:var(--muted)">${esc(e[3])}</div>
     <div class="fila fila-libro" style="justify-content:flex-start;margin-top:6px">
       ${linkLibro(l, e[1][0], e[2][0], "btn pri", "📖 Abrir")}
+      ${l.pdf || l.texto ? `<button class="btn" data-libro-lado="${esc(l.id)}|${e[1][0]}" title="Abrir el libro al lado del artículo">⧉ Al lado</button>` : ""}
       <span class="ir-pag" title="Página donde se cita este artículo">ir a ${e[2][0] ? "p. " + esc(e[2][0]) : "p. " + esc(e[1][0]) + " del PDF"}</span>
       <button class="btn" data-citar-libro="${esc(e[0])}" data-k="${esc(JSON.stringify([e[1][0], e[2][0]]))}">Copiar cita</button>
       <button class="btn" data-carpeta-libro="${esc(JSON.stringify([e[0], e[1][0], e[2][0] || "", (e[3] || "").slice(0, 200)]))}" title="Agregar a carpeta">📁</button>
@@ -2007,12 +2012,21 @@ async function textoLibro(lid){
     return TX.pags[lid] = JSON.parse(await new Response(st).text());
   })().catch(e => { delete TX.cargando[lid]; throw e; });
 }
-async function abrirVisor(lid, pag){
+async function abrirVisor(lid, pag, lado = false){
   const l = libroPorId(lid); if (!l?.pdf && !l?.texto) return;
-  const v = $("#visor"); v.hidden = false; document.body.style.overflow = "hidden";
-  history.pushState({visor: 1}, "");
+  VS.lado = lado;
+  let v;
+  if (lado){ // dentro del panel lateral, junto al artículo
+    $("#visor").hidden = true; DB.modo = "libro";
+    document.body.classList.add("con-doble"); $("#doble").hidden = false;
+    $("#doble").innerHTML = `<div class="vs-lado"></div>`; v = $("#doble .vs-lado");
+  } else {
+    v = $("#visor"); v.hidden = false; document.body.style.overflow = "hidden";
+    history.pushState({visor: 1}, "");
+  }
   v.innerHTML = `<div class="vs-barra">
-      <button class="btn" data-vs="cerrar" aria-label="Cerrar">✕</button>
+      <button class="btn" data-vs="cerrar" aria-label="${lado ? "Volver a la doctrina" : "Cerrar"}">${lado ? "‹ Doctrina" : "✕"}</button>
+      ${lado ? `<button class="btn" data-vs="completa" title="Ver en pantalla completa">⤢</button>` : ""}
       <span class="vs-tit">${esc(etqLibro(l))}</span>
       <button class="btn" data-vs="ant" aria-label="Página anterior">‹</button>
       <input id="vs-pag" inputmode="numeric" value="${pag}" aria-label="Página del PDF"><span id="vs-tot" style="font-size:13px"></span>
@@ -2066,7 +2080,8 @@ document.addEventListener("click", async e => {
   if (a){ e.preventDefault(); e.stopPropagation(); const [lid, p] = a.dataset.visor.split("|"); abrirVisor(lid, p); return; }
   const b = e.target.closest("[data-vs]"); if (!b) return;
   const acc = b.dataset.vs;
-  if (acc === "cerrar"){ history.back(); return; }
+  if (acc === "cerrar"){ if (VS.lado){ VS.lado = false; DB.modo = "doct"; renderDoctrinaLado(); } else history.back(); return; }
+  if (acc === "completa"){ const lid = VS.lid, p = VS.pag; VS.lado = false; DB.modo = "doct"; renderDoctrinaLado(); abrirVisor(lid, p); return; }
   if (acc === "ant" && VS.pag > 1) paginaVisor(VS.pag - 1);
   if (acc === "sig" && VS.pag < totalVisor()) paginaVisor(VS.pag + 1);
   if (acc === "mas" || acc === "menos"){ VS.zoom += acc === "mas" ? 1 : -1; VS.zoom = Math.max(-3, Math.min(6, VS.zoom)); paginaVisor(VS.pag); }
@@ -2080,10 +2095,10 @@ document.addEventListener("click", async e => {
 const totalVisor = () => VS.doc?.numPages || (libroPorId(VS.lid)?.pdf ? 0 : VS.pags?.length) || 0;
 document.addEventListener("change", e => { if (e.target.id === "vs-pag"){ const n = parseInt(e.target.value, 10); if (n >= 1 && n <= totalVisor()) paginaVisor(n); } });
 document.addEventListener("keydown", e => {
-  if ($("#visor").hidden || e.target.tagName === "INPUT") return;
+  if (($("#visor").hidden && !(VS.lado && DB.modo === "libro")) || e.target.tagName === "INPUT") return;
   if (e.key === "ArrowRight" && VS.pag < totalVisor()) paginaVisor(VS.pag + 1);
   if (e.key === "ArrowLeft" && VS.pag > 1) paginaVisor(VS.pag - 1);
-  if (e.key === "Escape") history.back();
+  if (e.key === "Escape") document.querySelector('[data-vs="cerrar"]')?.click();
 });
 document.addEventListener("input", e => {
   if (e.target.id !== "vs-q") return;
@@ -2407,8 +2422,21 @@ function pasajeDelArticulo(texto, a){
   const ini = Math.max(0, i - 280), fin = Math.min(t.length, i + 1100);
   return {txt: (ini > 0 ? "…" : "") + t.slice(ini, fin) + (fin < t.length ? "…" : ""), marca: m ? m[0] : ""};
 }
+// primera página con la cita que no sea una página de índice (si ya se conoce el texto)
+function pagConCita(e){
+  const pags = TX.pags[e[0]]; if (!pags) return e[1].find(n => n > 1 || e[1].length === 1) || e[1][0];
+  return e[1].find(n => pags[n - 1] && (pags[n - 1].match(/\.{5,}/g) || []).length <= 4) || e[1][0];
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-libro-lado]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const [lid, pag] = b.dataset.libroLado.split("|");
+  const art = b.closest("[data-art]")?.dataset.art; if (art && DB.modo !== "doct") DL.p = art;
+  abrirVisor(lid, pag, true);
+}, true);
 function renderDoctrinaLado(){
   const el = $("#doble"); if (el.hidden || DB.modo !== "doct") return;
+  VS.lado = false;
   const a = artPorId(DL.p);
   const ent = a ? ((F.doct[S.norma] || {})[claveArt(S.norma, a.idParte)] || []) : [];
   el.innerHTML = `<div class="db-cab">
@@ -2420,7 +2448,7 @@ function renderDoctrinaLado(){
       return `<div class="dl-item"><h5>${esc(etqLibro(l))}${l.anio ? " (" + esc(l.anio) + ")" : ""}</h5>
         <div class="meta">${esc(paginasTexto(e))}</div>
         ${DL.abiertos[k] ? `<div class="dl-pasaje" id="dl-p-${i}">${DL.abiertos[k] === 1 ? "Cargando el texto de la página…" : DL.abiertos[k]}</div>` : `<div class="adm-r" style="font-size:13.5px;color:var(--muted)">${esc(e[3])}</div>`}
-        <div class="nv-enl">${l.texto ? `<button class="btn" data-dl-ver="${esc(k)}" data-dl-i="${i}">${DL.abiertos[k] ? "Ocultar texto" : "Ver el texto aquí"}</button>` : ""}${linkLibro(l, e[1][0], e[2][0], "btn pri", "📖 Abrir")}</div></div>`;
+        <div class="nv-enl">${l.texto ? `<button class="btn" data-dl-ver="${esc(k)}" data-dl-i="${i}">${DL.abiertos[k] ? "Ocultar texto" : "Ver el texto aquí"}</button>` : ""}${l.pdf || l.texto ? `<button class="btn pri" data-libro-lado="${esc(l.id)}|${pagConCita(e)}">📖 Abrir el libro aquí</button>` : linkLibro(l, e[1][0], e[2][0], "btn pri", "📖 Abrir")}</div></div>`;
     }).join("") + (ent.length > 30 ? `<div class="meta">…y ${ent.length - 30} más en la sección Doctrina del artículo.</div>` : "")
     : `<div class="meta">Ninguno de tus libros indexados cita este artículo.</div><div class="fila" style="justify-content:flex-start"><button class="btn" data-agregar-doct="${a?.idParte || ""}">＋ Agregar doctrina</button></div>`}</div>`;
   $("#dl-seguir").onchange = e => { DL.seguir = e.target.checked; };
