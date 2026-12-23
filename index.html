@@ -28,6 +28,7 @@ LAYOUT: índice lateral en escritorio; en celular barra inferior y acciones al a
   --bg:#F4F6FA; --panel:#FFFFFF; --ink:#1E2230; --muted:#6D6E71; --line:#E1E6EE;
   --accent:#2B2555; --accent-2:#5381AB; --accent-soft:#E6EDF6; --ok:#2f6b3a; --warn:#9a5b00; --warn-soft:#FFF4DF;
   --amarillo:#FFEFA0; --verde:#CDEDD2; --rosado:#F8D3DF; --azul:#D2E3F7;
+  --fluor:#FFF200; --naranjo:#FFB25B; --rojo:#FF8F8F; --fucsia:#FF8AD6; --lila:#C8A8FF; --celeste:#7DD6FF; --verdefluor:#A4F06F;
   --sans:"Open Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --serif:"Source Serif 4","Iowan Old Style",Georgia,serif;
   --t:18px; --ley:var(--serif);
@@ -90,18 +91,20 @@ section#vista{overflow:auto;padding:24px clamp(16px,5vw,64px) 120px;scroll-paddi
 .btn.peligro{color:#a11}
 mark{border-radius:3px;padding:0 1px;cursor:pointer;color:inherit}
 mark.amarillo{background:var(--amarillo)} mark.verde{background:var(--verde)} mark.rosado{background:var(--rosado)} mark.azul{background:var(--azul)}
+mark.fluor{background:var(--fluor);color:#1a1a1a} mark.naranjo{background:var(--naranjo);color:#1a1a1a} mark.rojo{background:var(--rojo);color:#1a1a1a} mark.fucsia{background:var(--fucsia);color:#1a1a1a} mark.lila{background:var(--lila);color:#1a1a1a} mark.celeste{background:var(--celeste);color:#1a1a1a} mark.verdefluor{background:var(--verdefluor);color:#1a1a1a}
 mark.rev{outline:2px dashed var(--warn);outline-offset:1px}
 mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-left:1px}
 .notas{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:grid;gap:8px}
 .nota{border-left:4px solid #E7CF4F;background:#FFFDF6;padding:9px 12px;border-radius:0 10px 10px 0;font-size:14px}
-.nota.verde{border-color:#8FCF94}.nota.rosado{border-color:#EE9FB7}.nota.azul{border-color:var(--azul-ccdo)}.nota.amarillo{border-color:#E7CF4F}
+.nota.verde{border-color:#8FCF94}.nota.rosado{border-color:#EE9FB7}.nota.azul{border-color:var(--azul-ccdo)}.nota.amarillo{border-color:#E7CF4F}.nota.fluor{border-color:#D9C800}.nota.naranjo{border-color:#E8902B}.nota.rojo{border-color:#E05A5A}.nota.fucsia{border-color:#E255B4}.nota.lila{border-color:#9B72E8}.nota.celeste{border-color:#3BAEE0}.nota.verdefluor{border-color:#6CC93A}
 .nota .cita{font-family:var(--ley);font-style:italic;color:var(--muted);font-size:14px}
 .nota .meta{font-size:11px;color:var(--muted);margin-top:4px}
 .nota.rev{background:var(--warn-soft)}
 .aviso{background:var(--warn-soft);border:1px solid #F0D49B;color:#6a4300;border-radius:10px;padding:7px 10px;font-size:13px;margin:6px 0}
 
 #barra{position:fixed;z-index:50;display:none;background:var(--navy);border-radius:12px;padding:6px;gap:6px;align-items:center;box-shadow:0 8px 28px rgba(20,16,50,.35)}
-#barra button{border:0;border-radius:8px;width:32px;height:32px}
+#barra button{border:0;border-radius:8px;width:30px;height:30px}
+#barra{flex-wrap:wrap;max-width:min(620px,calc(100vw - 16px))}
 #barra .sep{width:1px;height:24px;background:rgba(255,255,255,.25)}
 #barra .txt{width:auto;padding:0 10px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
 #barra .txt svg{width:15px;height:15px}
@@ -110,7 +113,7 @@ mark sup{font-family:var(--sans);font-size:10px;color:var(--accent-2);margin-lef
 .modal{background:var(--panel);border-radius:16px;max-width:640px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:22px;box-shadow:0 24px 70px rgba(20,16,50,.35)}
 .modal h4{margin:0 0 10px;font-size:18px;color:var(--navy)}
 .modal textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:10px}
-.colores{display:flex;gap:10px;margin:10px 0}
+.colores{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .colores button{width:34px;height:34px;border-radius:50%;border:2px solid transparent}
 .colores button.on{border-color:var(--navy)}
 .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
@@ -307,7 +310,7 @@ body.con-doble main{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr)}
   .fchip{flex:1 1 auto}
   #barra{left:8px!important;right:8px;top:auto!important;bottom:calc(70px + env(safe-area-inset-bottom));justify-content:space-between;flex-wrap:wrap}
   #barra[style*="flex"]{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
-  #barra button{width:auto;height:40px;grid-column:span 3}
+  #barra button{width:auto;height:36px;grid-column:span 2}
   #barra .txt{height:42px;grid-column:span 3;justify-content:center;padding:0 4px;font-size:12.5px}
   #barra .sep{display:none}
   .fondo{align-items:flex-end;padding:0}
@@ -361,6 +364,13 @@ body.con-doble main{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr)}
   <button data-c="verde" style="background:var(--verde)" title="Destacar verde" aria-label="Destacar verde"></button>
   <button data-c="rosado" style="background:var(--rosado)" title="Destacar rosado" aria-label="Destacar rosado"></button>
   <button data-c="azul" style="background:var(--azul)" title="Destacar azul" aria-label="Destacar azul"></button>
+  <button data-c="fluor" style="background:var(--fluor)" title="Destacar amarillo flúor" aria-label="Destacar amarillo flúor"></button>
+  <button data-c="naranjo" style="background:var(--naranjo)" title="Destacar naranjo" aria-label="Destacar naranjo"></button>
+  <button data-c="rojo" style="background:var(--rojo)" title="Destacar rojo" aria-label="Destacar rojo"></button>
+  <button data-c="fucsia" style="background:var(--fucsia)" title="Destacar fucsia" aria-label="Destacar fucsia"></button>
+  <button data-c="lila" style="background:var(--lila)" title="Destacar lila" aria-label="Destacar lila"></button>
+  <button data-c="celeste" style="background:var(--celeste)" title="Destacar celeste" aria-label="Destacar celeste"></button>
+  <button data-c="verdefluor" style="background:var(--verdefluor)" title="Destacar verde flúor" aria-label="Destacar verde flúor"></button>
   <span class="sep"></span>
   <button class="txt" data-c="comentar">✎ Comentar</button>
   <button class="txt" data-c="copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg> Copiar</button>
@@ -374,7 +384,7 @@ body.con-doble main{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr)}
 <script>
 "use strict";
 const DEMO = {"normas": [{"idNorma": "172986", "nombre": "Código Civil (datos de ejemplo, cambio simulado)"}], "datos": {"172986": {"norma": {"idNorma": "172986", "fechaVersion": "2026-11-27", "derogado": "no derogado", "url": "https://www.bcn.cl/leychile/navegar?idNorma=172986", "fechaPublicacion": "2000-05-30", "titulo": "FIJA TEXTO REFUNDIDO, COORDINADO Y SISTEMATIZADO DEL CODIGO CIVIL", "nombre": "Código Civil (ejemplo)"}, "articulos": [{"idParte": "1001", "tipo": "Artículo", "nombre": "Artículo 1", "titulo": "", "ruta": ["TÍTULO PRELIMINAR"], "texto": "Art. 1°. La ley es una declaración de la voluntad soberana que, manifestada en la forma prescrita por la Constitución, manda, prohíbe o permite.", "derogado": false, "transitorio": false, "fechaVersion": "2025-01-01", "hash": "a0ef6d8b71cf1a67"}, {"idParte": "1002", "tipo": "Artículo", "nombre": "Artículo 2", "titulo": "", "ruta": ["TÍTULO PRELIMINAR"], "texto": "Art. 2°. La costumbre no constituye derecho sino en los casos en que la ley se remite a ella.", "derogado": false, "transitorio": false, "fechaVersion": "2025-01-01", "hash": "24288aa80928bff5"}, {"idParte": "1003", "tipo": "Artículo", "nombre": "Artículo 3", "titulo": "", "ruta": ["TÍTULO PRELIMINAR"], "texto": "Art. 3°. Sólo corresponde al legislador explicar o interpretar la ley de un modo generalmente obligatorio. Las sentencias judiciales no tienen fuerza obligatoria sino respecto de las causas en que actualmente se pronunciaren.", "derogado": false, "transitorio": false, "fechaVersion": "2025-01-01", "hash": "aeade0380d3050d8"}, {"idParte": "1102", "tipo": "Artículo", "nombre": "Artículo 102", "titulo": "", "ruta": ["LIBRO PRIMERO DE LAS PERSONAS"], "texto": "Art. 102. El matrimonio es un contrato solemne por el cual dos personas se unen actual e indisolublemente, y por toda la vida, con el fin de vivir juntos y de auxiliarse mutuamente.", "derogado": false, "transitorio": false, "fechaVersion": "2025-01-01", "hash": "8247dfe57496ae70"}]}}, "cambios": {"172986": [{"fecha": "2026-11-27 14:34", "fechaVersion": "2026-11-27", "fechaVersionAnterior": "2025-01-01", "cambios": [{"tipo": "modificado", "idParte": "1003", "nombre": "Artículo 3", "antes": "Art. 3°. Sólo toca al legislador explicar o interpretar la ley de un modo generalmente obligatorio.", "despues": "Art. 3°. Sólo corresponde al legislador explicar o interpretar la ley de un modo generalmente obligatorio. Las sentencias judiciales no tienen fuerza obligatoria sino respecto de las causas en que actualmente se pronunciaren."}, {"tipo": "modificado", "idParte": "1102", "nombre": "Artículo 102", "antes": "Art. 102. El matrimonio es un contrato solemne por el cual dos personas se unen actual e indisolublemente, y por toda la vida, con el fin de vivir juntos, de procrear, y de auxiliarse mutuamente.", "despues": "Art. 102. El matrimonio es un contrato solemne por el cual dos personas se unen actual e indisolublemente, y por toda la vida, con el fin de vivir juntos y de auxiliarse mutuamente."}]}]}, "notas": {"version": 1, "notas": [{"id": "n1", "idNorma": "172986", "idParte": "1102", "articulo": "Artículo 102", "cita": {"exacto": "de procrear", "prefijo": "", "sufijo": ""}, "color": "rosado", "comentario": "Fines del matrimonio: revisar doctrina actual.", "hash_articulo": "593148e95bafa08a", "texto_articulo": "Art. 102. El matrimonio es un contrato solemne por el cual dos personas se unen actual e indisolublemente, y por toda la vida, con el fin de vivir juntos, de procrear, y de auxiliarse mutuamente.", "estado": "revisar", "creada": "2026-11-20 10:15", "aviso": {"fecha": "2026-11-27 14:34", "motivo": "El artículo fue modificado y la frase destacada ya no está", "hash_visto": "8247dfe57496ae70"}}, {"id": "n2", "idNorma": "172986", "idParte": "1102", "articulo": "Artículo 102", "cita": {"exacto": "dos personas", "prefijo": "", "sufijo": ""}, "color": "verde", "comentario": "Redacción tras Ley 21.400 (matrimonio igualitario).", "hash_articulo": "593148e95bafa08a", "texto_articulo": "Art. 102. El matrimonio es un contrato solemne por el cual dos personas se unen actual e indisolublemente, y por toda la vida, con el fin de vivir juntos, de procrear, y de auxiliarse mutuamente.", "estado": "revisar", "creada": "2026-11-20 10:15", "aviso": {"fecha": "2026-11-27 14:34", "motivo": "El artículo fue modificado; tu destacado sigue igual", "hash_visto": "8247dfe57496ae70"}}, {"id": "n3", "idNorma": "172986", "idParte": "1003", "articulo": "Artículo 3", "cita": {"exacto": "Sólo corresponde al legislador", "prefijo": "", "sufijo": "", "exacto_anterior": "Sólo toca al legislador"}, "color": "amarillo", "comentario": "Interpretación auténtica vs. judicial.", "hash_articulo": "4d77a01914702970", "texto_articulo": "Art. 3°. Sólo toca al legislador explicar o interpretar la ley de un modo generalmente obligatorio.", "estado": "revisar", "creada": "2026-11-20 10:15", "aviso": {"fecha": "2026-11-27 14:34", "motivo": "El artículo fue modificado; tu destacado se reubicó (similitud 75%)", "hash_visto": "aeade0380d3050d8"}}, {"id": "n4", "idNorma": "172986", "idParte": "1002", "articulo": "Artículo 2", "cita": null, "color": "azul", "comentario": "Costumbre: comparar con art. 4 del Código de Comercio.", "hash_articulo": "24288aa80928bff5", "texto_articulo": "Art. 2°. La costumbre no constituye derecho sino en los casos en que la ley se remite a ella.", "estado": "ok", "creada": "2026-11-20 10:15"}, {"id": "n5", "idNorma": "172986", "idParte": "1001", "articulo": "Artículo 1", "cita": {"exacto": "manda, prohíbe o permite", "prefijo": "", "sufijo": ""}, "color": "amarillo", "comentario": "Clasificación clásica: imperativas, prohibitivas, permisivas.", "hash_articulo": "a0ef6d8b71cf1a67", "texto_articulo": "Art. 1°. La ley es una declaración de la voluntad soberana que, manifestada en la forma prescrita por la Constitución, manda, prohíbe o permite.", "estado": "ok", "creada": "2026-11-20 10:15"}]}};
-const COLORES = ["amarillo","verde","rosado","azul"];
+const COLORES = ["amarillo","verde","rosado","azul","fluor","naranjo","rojo","fucsia","lila","celeste","verdefluor"];
 const S = {cfg:null, demo:false, normas:[], datos:{}, cambios:{}, notas:{version:1,notas:[]}, shaNotas:null,
            norma:null, tab:"leer", artFoco:null, busqueda:"", borradas:new Set(), guardando:false, pendiente:false};
 const $ = s => document.querySelector(s);
